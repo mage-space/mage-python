@@ -1,5 +1,29 @@
 # Changelog
 
+## [0.1.0](https://github.com/mage-space/mage-python/compare/v0.0.1...v0.1.0) (2026-12-01)
+
+
+### ⚠ BREAKING CHANGES
+
+* sync API spec ([#29](https://github.com/mage-space/mage-python/issues/29))
+* sync API spec ([#16](https://github.com/mage-space/mage-python/issues/16))
+
+### Features
+
+* sync API spec ([#14](https://github.com/mage-space/mage-python/issues/14)) ([d7f7a5e](https://github.com/mage-space/mage-python/commit/d7f7a5e52ca9a6c6cf9f88fc7dca0ccca2975d77))
+* sync API spec ([#16](https://github.com/mage-space/mage-python/issues/16)) ([e020dc1](https://github.com/mage-space/mage-python/commit/e020dc1b5cd94fc2dd271e53abd85f763ce690b9))
+* sync API spec ([#29](https://github.com/mage-space/mage-python/issues/29)) ([23e3774](https://github.com/mage-space/mage-python/commit/23e3774b5de8e15c026ba8f71fb58b02e7e337be))
+
+
+### Bug Fixes
+
+* generate types from OpenAPI 3.1 type lists ([#28](https://github.com/mage-space/mage-python/issues/28)) ([353663a](https://github.com/mage-space/mage-python/commit/353663a55d1543b8d1135c1ed9409504f3265244))
+
+
+### Documentation
+
+* run the upload sample on lemon ([#27](https://github.com/mage-space/mage-python/issues/27)) ([10d49f0](https://github.com/mage-space/mage-python/commit/10d49f07166f80f53d33a676b56e0a55cb19aac7))
+
 ## [0.0.1](https://github.com/mage-space/mage-python/compare/v0.0.0...v0.0.1) (2026-10-29)
 
 
