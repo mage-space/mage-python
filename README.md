@@ -111,7 +111,7 @@ Media fields (`image`, `additional_images`, `first_image`, `last_image`, `video`
 
 ```python
 photo = mage.uploads.upload("photo.jpg")  # a path, bytes, or a binary file object; 100 MB max
-mage.run("kiwi", {"prompt": "The camera slowly pushes in", "first_image": photo["url"]})
+mage.run("lemon", {"prompt": "The camera slowly pushes in", "first_image": photo["url"]})
 
 clip = mage.uploads.upload("clip.mp4")
 mage.run("cherry", {"prompt": "Restyle this clip as watercolor", "videos": [clip["url"]]})
