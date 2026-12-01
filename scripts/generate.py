@@ -135,6 +135,9 @@ class Generator:
                 parts.append("None")
             return " | ".join(parts)
         kind = schema.get("type")
+        if isinstance(kind, list):
+            # OpenAPI 3.1 shorthand for an anyOf over plain types, such as ["string", "null"].
+            return self.type_expr({"anyOf": [{**schema, "type": each} for each in kind]}, hint)
         if kind == "string":
             return "str"
         if kind == "integer":
