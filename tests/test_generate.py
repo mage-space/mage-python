@@ -158,6 +158,21 @@ def test_properties_that_are_not_identifiers_use_the_functional_syntax() -> None
     assert "class" in hints and "top-k" in hints
 
 
+def test_type_lists_are_unions_with_none_last() -> None:
+    ns = load(
+        spec_with(
+            note={"type": ["null", "string"]},
+            count={"type": ["integer", "string"]},
+            tags={"type": ["array", "null"], "items": {"type": "string"}},
+        )
+    )
+
+    hints = get_type_hints(ns["FooBarConfig"])
+    assert hints["note"] == str | None
+    assert hints["count"] == int | str
+    assert hints["tags"] == list[str] | None
+
+
 def test_unsupported_schemas_stop_generation() -> None:
     with pytest.raises(SystemExit, match="Unsupported"):
         load(spec_with(weird={"not": {"type": "string"}}))
