@@ -62,6 +62,7 @@ __all__ = [
     "ReferenceList",
     "SdxlPlusConfig",
     "SeedAudioConfig",
+    "SeedTtsConfig",
     "SeedanceConfig",
     "SeedreamConfig",
     "StableDiffusionV15Config",
@@ -80,7 +81,7 @@ ErrorCode = Literal["unauthorized", "invalid_request", "invalid_config", "archit
 ProviderBlockReason = Literal["likeness", "ip", "nsfw", "minors", "audio", "unspecified"]
 """Every reason the API documents for a model's provider refusing a request. New reasons may appear; treat an unknown one as `unspecified`."""
 
-ArchitectureId = Literal["anima", "chroma", "flux2", "gpt_image_2", "grok_image", "guava", "hidream", "krea_2", "mango", "minimax_h3_image", "moss_image", "nano_banana_v2", "sdxl_plus", "seedream", "stable_diffusion_v15", "stable_diffusion_v35_large", "stable_diffusion_xl", "z_image", "berry", "blueberry", "cherry", "grok_video", "kiwi", "lemon", "ltx_video", "magejutsu", "melon", "minimax_h3", "plum", "raspberry", "seedance", "wan_3", "wan_22", "eleven_music", "eleven_speech", "minimax_music", "seed_audio"]
+ArchitectureId = Literal["anima", "chroma", "flux2", "gpt_image_2", "grok_image", "guava", "hidream", "krea_2", "mango", "minimax_h3_image", "moss_image", "nano_banana_v2", "sdxl_plus", "seedream", "stable_diffusion_v15", "stable_diffusion_v35_large", "stable_diffusion_xl", "z_image", "berry", "blueberry", "cherry", "grok_video", "kiwi", "lemon", "ltx_video", "magejutsu", "melon", "minimax_h3", "plum", "raspberry", "seedance", "wan_3", "wan_22", "eleven_music", "eleven_speech", "minimax_music", "seed_audio", "seed_tts"]
 """The architectures this SDK version knows about."""
 
 
@@ -223,6 +224,8 @@ class ArchitectureMentions(TypedDict):
     """Model ids whose prompts may mention audio `@reference` handles; empty when none may."""
     max_audio_references: int
     """Audio references per request. On a model that also sends character voices, the voices share these slots. 0 when the model takes no audio references, which does not stop it sending voices."""
+    max_audio_references_by_model: dict[str, int]
+    """Per-variant overrides of `max_audio_references`, keyed by `model_id`; empty when every variant shares it."""
     character_voices: bool
     """Whether a mentioned character's voice is sent with its image, unless the request sets `use_character_voices` to false."""
 
@@ -632,8 +635,10 @@ class SdxlPlusConfig(TypedDict):
     """The text prompt."""
     seed: NotRequired[int | None]
     """Integer seed for reproducible output; omit or send null for a random seed."""
-    model_id: NotRequired[Literal["6A35A7855770AE9820A3C931D4964C3817B6D9E3C6F9C4DABB5B3A94E5643B80"]]
-    """The model variant to generate with. Default: `"6A35A7855770AE9820A3C931D4964C3817B6D9E3C6F9C4DABB5B3A94E5643B80"`."""
+    model_id: NotRequired[str]
+    """The id of any SDXL Plus base model in Mage's model library: a public one, or one this account imported. A model its creator set up runs with that setup (its settings, prompt style, and negative prompt) wherever the request sets none, unless `use_recommended` is false. Default: `"6A35A7855770AE9820A3C931D4964C3817B6D9E3C6F9C4DABB5B3A94E5643B80"`."""
+    use_recommended: NotRequired[bool]
+    """Whether a model its creator set up runs with that setup (its settings, prompt style, and negative prompt) wherever the request sets none (the default), or exactly as sent."""
     aspect_ratio: NotRequired[Literal["21:9", "16:9", "3:2", "5:4", "1:1", "4:5", "2:3", "9:16", "9:21"]]
     """Aspect ratio as `W:H`. Default: `"4:5"`."""
     image: NotRequired[str]
@@ -694,8 +699,10 @@ class StableDiffusionV15Config(TypedDict):
     """The text prompt."""
     seed: NotRequired[int | None]
     """Integer seed for reproducible output; omit or send null for a random seed."""
-    model_id: NotRequired[Literal["15012C538F503CE2EBFC2C8547B268C75CCDAFF7A281DB55399940FF1D70E21D"]]
-    """The model variant to generate with. Default: `"15012C538F503CE2EBFC2C8547B268C75CCDAFF7A281DB55399940FF1D70E21D"`."""
+    model_id: NotRequired[str]
+    """The id of any Stable Diffusion v1.5 base model in Mage's model library: a public one, or one this account imported. A model its creator set up runs with that setup (its settings, prompt style, and negative prompt) wherever the request sets none, unless `use_recommended` is false. Default: `"15012C538F503CE2EBFC2C8547B268C75CCDAFF7A281DB55399940FF1D70E21D"`."""
+    use_recommended: NotRequired[bool]
+    """Whether a model its creator set up runs with that setup (its settings, prompt style, and negative prompt) wherever the request sets none (the default), or exactly as sent."""
     aspect_ratio: NotRequired[Literal["21:9", "16:9", "3:2", "5:4", "1:1", "4:5", "2:3", "9:16", "9:21"]]
     """Aspect ratio as `W:H`. Default: `"4:5"`."""
     image: NotRequired[str]
@@ -736,8 +743,10 @@ class StableDiffusionXlConfig(TypedDict):
     """The text prompt."""
     seed: NotRequired[int | None]
     """Integer seed for reproducible output; omit or send null for a random seed."""
-    model_id: NotRequired[Literal["6A35A7855770AE9820A3C931D4964C3817B6D9E3C6F9C4DABB5B3A94E5643B80"]]
-    """The model variant to generate with. Default: `"6A35A7855770AE9820A3C931D4964C3817B6D9E3C6F9C4DABB5B3A94E5643B80"`."""
+    model_id: NotRequired[str]
+    """The id of any Stable Diffusion XL base model in Mage's model library: a public one, or one this account imported. A model its creator set up runs with that setup (its settings, prompt style, and negative prompt) wherever the request sets none, unless `use_recommended` is false. Default: `"6A35A7855770AE9820A3C931D4964C3817B6D9E3C6F9C4DABB5B3A94E5643B80"`."""
+    use_recommended: NotRequired[bool]
+    """Whether a model its creator set up runs with that setup (its settings, prompt style, and negative prompt) wherever the request sets none (the default), or exactly as sent."""
     aspect_ratio: NotRequired[Literal["21:9", "16:9", "3:2", "5:4", "1:1", "4:5", "2:3", "9:16", "9:21"]]
     """Aspect ratio as `W:H`. Default: `"4:5"`."""
     image: NotRequired[str]
@@ -824,7 +833,7 @@ class CherryConfig(TypedDict):
     """The text prompt."""
     seed: NotRequired[int | None]
     """Integer seed for reproducible output; omit or send null for a random seed."""
-    model_id: NotRequired[Literal["cherry-mini", "cherry", "cherry-pro", "cherry-2-pro"]]
+    model_id: NotRequired[Literal["cherry-mini", "cherry", "cherry-pro", "cherry-2", "cherry-2-pro"]]
     """The model variant to generate with. Default: `"cherry-2-pro"`."""
     aspect_ratio: NotRequired[Literal["16:9", "9:16", "1:1"]]
     """Aspect ratio as `W:H`. Default: `"16:9"`."""
@@ -1076,7 +1085,7 @@ class SeedanceConfig(TypedDict):
     """The text prompt."""
     seed: NotRequired[int | None]
     """Integer seed for reproducible output; omit or send null for a random seed."""
-    model_id: NotRequired[Literal["seedance-2.0-mini", "seedance-2.0-fast", "seedance-2.0", "seedance-2.5"]]
+    model_id: NotRequired[Literal["seedance-2.0-mini", "seedance-2.0-fast", "seedance-2.0", "seedance-2.5-flash", "seedance-2.5"]]
     """The model variant to generate with. Default: `"seedance-2.5"`."""
     aspect_ratio: NotRequired[Literal["16:9", "9:16", "1:1"]]
     """Aspect ratio as `W:H`. Default: `"16:9"`."""
@@ -1202,12 +1211,14 @@ class SeedAudioConfig(TypedDict):
     """The text prompt."""
     seed: NotRequired[int | None]
     """Integer seed for reproducible output; omit or send null for a random seed."""
-    model_id: NotRequired[Literal["seed-audio-1.0"]]
-    """The model variant to generate with. Default: `"seed-audio-1.0"`."""
-    duration: NotRequired[Literal["5", "10", "30", "60", "120"]]
+    model_id: NotRequired[Literal["seed-audio-1.5", "seed-audio-1.0"]]
+    """The model variant to generate with. Default: `"seed-audio-1.5"`."""
+    duration: NotRequired[Literal["5", "10", "30", "60", "90", "120", "180", "240", "300", "360"]]
     """Clip length in seconds, as a token. Default: `"5"`."""
     image: NotRequired[str]
     """The reference image. An https URL or a data URL."""
+    video: NotRequired[str]
+    """The source video. An https URL or a data URL."""
     sample_rate: NotRequired[float]
     """Default: `48000`."""
     speech_rate: NotRequired[float]
@@ -1215,6 +1226,24 @@ class SeedAudioConfig(TypedDict):
     loudness_rate: NotRequired[float]
     """Default: `0`."""
     pitch_rate: NotRequired[float]
+    """Default: `0`."""
+
+
+class SeedTtsConfig(TypedDict):
+    """A partial config for Seed TTS. Sent to `POST /v1/seed_tts/generate`."""
+    prompt: str
+    """The text prompt."""
+    seed: NotRequired[int | None]
+    """Integer seed for reproducible output; omit or send null for a random seed."""
+    model_id: NotRequired[Literal["seed-tts-3.0"]]
+    """The model variant to generate with. Default: `"seed-tts-3.0"`."""
+    voice: NotRequired[Literal["allison", "margaret", "megan", "daphne", "naomi", "natasha", "charlotte", "harriet", "dean", "nigel", "julian", "orion", "jasper", "rory", "harrison", "barnaby", "callum", "lucia", "renata", "diego", "elodie", "antoine", "stella", "sven", "matteo", "camila", "thiago", "haruka", "hiro", "minji", "jaeho", "xiaohe", "xiaotian", "fatma", "youssef", "aditi", "irina"]]
+    """The voice that speaks the prompt. Default: `"allison"`."""
+    language: NotRequired[Literal["auto", "af", "am", "ar", "as", "ast", "az", "be", "bg", "bn", "bs", "ca", "ceb", "ckb", "cs", "cy", "da", "de", "el", "en", "en-GB", "es", "es-MX", "et", "fa", "fi", "fil", "fr", "fuv", "gl", "gu", "ha", "he", "hi", "hr", "hu", "hy", "id", "ig", "is", "it", "ja", "jv", "ka", "kam", "kea", "kk", "km", "kn", "ko", "ky", "lb", "lg", "ln", "lo", "lt", "luo", "lv", "mi", "mk", "ml", "mn", "mr", "ms", "mt", "my", "ne", "nl", "no", "nso", "ny", "oc", "ory", "pa", "pl", "ps", "pt", "pt-BR", "ro", "ru", "sd", "sk", "sl", "sn", "sq", "sr", "sv", "sw", "ta", "te", "tg", "th", "tr", "uk", "umb", "ur", "uz", "vi", "wo", "xh", "yo", "yue", "zh", "zh-CN-x-beijing", "zh-CN-x-changsha", "zh-CN-x-dongbei", "zh-CN-x-henan", "zh-CN-x-hubei", "zh-CN-x-kejia", "zh-CN-x-minnan", "zh-CN-x-nanchang", "zh-CN-x-nanjing", "zh-CN-x-shaanxi", "zh-CN-x-shandong", "zh-CN-x-shanghai", "zh-CN-x-sichuan", "zh-CN-x-taiwan", "zh-CN-x-tangshan", "zh-CN-x-tianjin", "zu"]]
+    """One of the listed tokens. Default: `"auto"`."""
+    speed: NotRequired[float]
+    """Default: `1`."""
+    pitch: NotRequired[float]
     """Default: `0`."""
 
 
@@ -1235,6 +1264,7 @@ ARCHITECTURES: dict[str, ArchitectureInfo] = {
                 "prompt": {
                     "type": "string",
                     "minLength": 1,
+                    "maxLength": 20000,
                     "description": "The text prompt.",
                 },
                 "seed": {
@@ -1300,6 +1330,7 @@ ARCHITECTURES: dict[str, ArchitectureInfo] = {
                 "prompt": {
                     "type": "string",
                     "minLength": 1,
+                    "maxLength": 20000,
                     "description": "The text prompt.",
                 },
                 "seed": {
@@ -1347,6 +1378,7 @@ ARCHITECTURES: dict[str, ArchitectureInfo] = {
                 "prompt": {
                     "type": "string",
                     "minLength": 1,
+                    "maxLength": 20000,
                     "description": "The text prompt.",
                 },
                 "seed": {
@@ -1429,6 +1461,7 @@ ARCHITECTURES: dict[str, ArchitectureInfo] = {
                 "prompt": {
                     "type": "string",
                     "minLength": 1,
+                    "maxLength": 20000,
                     "description": "The text prompt.",
                 },
                 "seed": {
@@ -1521,6 +1554,7 @@ ARCHITECTURES: dict[str, ArchitectureInfo] = {
                 "prompt": {
                     "type": "string",
                     "minLength": 1,
+                    "maxLength": 20000,
                     "description": "The text prompt.",
                 },
                 "seed": {
@@ -1599,6 +1633,7 @@ ARCHITECTURES: dict[str, ArchitectureInfo] = {
                 "prompt": {
                     "type": "string",
                     "minLength": 1,
+                    "maxLength": 20000,
                     "description": "The text prompt.",
                 },
                 "seed": {
@@ -1677,6 +1712,7 @@ ARCHITECTURES: dict[str, ArchitectureInfo] = {
                 "prompt": {
                     "type": "string",
                     "minLength": 1,
+                    "maxLength": 20000,
                     "description": "The text prompt.",
                 },
                 "seed": {
@@ -1728,6 +1764,7 @@ ARCHITECTURES: dict[str, ArchitectureInfo] = {
                 "prompt": {
                     "type": "string",
                     "minLength": 1,
+                    "maxLength": 20000,
                     "description": "The text prompt.",
                 },
                 "seed": {
@@ -1785,6 +1822,7 @@ ARCHITECTURES: dict[str, ArchitectureInfo] = {
                 "prompt": {
                     "type": "string",
                     "minLength": 1,
+                    "maxLength": 20000,
                     "description": "The text prompt.",
                 },
                 "seed": {
@@ -1859,6 +1897,7 @@ ARCHITECTURES: dict[str, ArchitectureInfo] = {
                 "prompt": {
                     "type": "string",
                     "minLength": 1,
+                    "maxLength": 20000,
                     "description": "The text prompt.",
                 },
                 "seed": {
@@ -1933,6 +1972,7 @@ ARCHITECTURES: dict[str, ArchitectureInfo] = {
                 "prompt": {
                     "type": "string",
                     "minLength": 1,
+                    "maxLength": 20000,
                     "description": "The text prompt.",
                 },
                 "seed": {
@@ -1986,6 +2026,7 @@ ARCHITECTURES: dict[str, ArchitectureInfo] = {
                 "prompt": {
                     "type": "string",
                     "minLength": 1,
+                    "maxLength": 20000,
                     "description": "The text prompt.",
                 },
                 "seed": {
@@ -2072,6 +2113,7 @@ ARCHITECTURES: dict[str, ArchitectureInfo] = {
                 "prompt": {
                     "type": "string",
                     "minLength": 1,
+                    "maxLength": 20000,
                     "description": "The text prompt.",
                 },
                 "seed": {
@@ -2087,9 +2129,13 @@ ARCHITECTURES: dict[str, ArchitectureInfo] = {
                 },
                 "model_id": {
                     "type": "string",
-                    "enum": ["6A35A7855770AE9820A3C931D4964C3817B6D9E3C6F9C4DABB5B3A94E5643B80"],
-                    "description": "The model variant to generate with.",
+                    "minLength": 1,
+                    "description": "The id of any SDXL Plus base model in Mage's model library: a public one, or one this account imported. A model its creator set up runs with that setup (its settings, prompt style, and negative prompt) wherever the request sets none, unless `use_recommended` is false.",
                     "default": "6A35A7855770AE9820A3C931D4964C3817B6D9E3C6F9C4DABB5B3A94E5643B80",
+                },
+                "use_recommended": {
+                    "type": "boolean",
+                    "description": "Whether a model its creator set up runs with that setup (its settings, prompt style, and negative prompt) wherever the request sets none (the default), or exactly as sent.",
                 },
                 "aspect_ratio": {
                     "type": "string",
@@ -2184,6 +2230,7 @@ ARCHITECTURES: dict[str, ArchitectureInfo] = {
                 "prompt": {
                     "type": "string",
                     "minLength": 1,
+                    "maxLength": 20000,
                     "description": "The text prompt.",
                 },
                 "seed": {
@@ -2258,6 +2305,7 @@ ARCHITECTURES: dict[str, ArchitectureInfo] = {
                 "prompt": {
                     "type": "string",
                     "minLength": 1,
+                    "maxLength": 20000,
                     "description": "The text prompt.",
                 },
                 "seed": {
@@ -2273,9 +2321,13 @@ ARCHITECTURES: dict[str, ArchitectureInfo] = {
                 },
                 "model_id": {
                     "type": "string",
-                    "enum": ["15012C538F503CE2EBFC2C8547B268C75CCDAFF7A281DB55399940FF1D70E21D"],
-                    "description": "The model variant to generate with.",
+                    "minLength": 1,
+                    "description": "The id of any Stable Diffusion v1.5 base model in Mage's model library: a public one, or one this account imported. A model its creator set up runs with that setup (its settings, prompt style, and negative prompt) wherever the request sets none, unless `use_recommended` is false.",
                     "default": "15012C538F503CE2EBFC2C8547B268C75CCDAFF7A281DB55399940FF1D70E21D",
+                },
+                "use_recommended": {
+                    "type": "boolean",
+                    "description": "Whether a model its creator set up runs with that setup (its settings, prompt style, and negative prompt) wherever the request sets none (the default), or exactly as sent.",
                 },
                 "aspect_ratio": {
                     "type": "string",
@@ -2326,6 +2378,7 @@ ARCHITECTURES: dict[str, ArchitectureInfo] = {
                 "prompt": {
                     "type": "string",
                     "minLength": 1,
+                    "maxLength": 20000,
                     "description": "The text prompt.",
                 },
                 "seed": {
@@ -2390,6 +2443,7 @@ ARCHITECTURES: dict[str, ArchitectureInfo] = {
                 "prompt": {
                     "type": "string",
                     "minLength": 1,
+                    "maxLength": 20000,
                     "description": "The text prompt.",
                 },
                 "seed": {
@@ -2405,9 +2459,13 @@ ARCHITECTURES: dict[str, ArchitectureInfo] = {
                 },
                 "model_id": {
                     "type": "string",
-                    "enum": ["6A35A7855770AE9820A3C931D4964C3817B6D9E3C6F9C4DABB5B3A94E5643B80"],
-                    "description": "The model variant to generate with.",
+                    "minLength": 1,
+                    "description": "The id of any Stable Diffusion XL base model in Mage's model library: a public one, or one this account imported. A model its creator set up runs with that setup (its settings, prompt style, and negative prompt) wherever the request sets none, unless `use_recommended` is false.",
                     "default": "6A35A7855770AE9820A3C931D4964C3817B6D9E3C6F9C4DABB5B3A94E5643B80",
+                },
+                "use_recommended": {
+                    "type": "boolean",
+                    "description": "Whether a model its creator set up runs with that setup (its settings, prompt style, and negative prompt) wherever the request sets none (the default), or exactly as sent.",
                 },
                 "aspect_ratio": {
                     "type": "string",
@@ -2458,6 +2516,7 @@ ARCHITECTURES: dict[str, ArchitectureInfo] = {
                 "prompt": {
                     "type": "string",
                     "minLength": 1,
+                    "maxLength": 20000,
                     "description": "The text prompt.",
                 },
                 "seed": {
@@ -2511,6 +2570,7 @@ ARCHITECTURES: dict[str, ArchitectureInfo] = {
                 "prompt": {
                     "type": "string",
                     "minLength": 1,
+                    "maxLength": 20000,
                     "description": "The text prompt.",
                 },
                 "seed": {
@@ -2617,6 +2677,7 @@ ARCHITECTURES: dict[str, ArchitectureInfo] = {
                 "prompt": {
                     "type": "string",
                     "minLength": 1,
+                    "maxLength": 20000,
                     "description": "The text prompt.",
                 },
                 "seed": {
@@ -2702,6 +2763,7 @@ ARCHITECTURES: dict[str, ArchitectureInfo] = {
                 "prompt": {
                     "type": "string",
                     "minLength": 1,
+                    "maxLength": 20000,
                     "description": "The text prompt.",
                 },
                 "seed": {
@@ -2717,7 +2779,7 @@ ARCHITECTURES: dict[str, ArchitectureInfo] = {
                 },
                 "model_id": {
                     "type": "string",
-                    "enum": ["cherry-mini", "cherry", "cherry-pro", "cherry-2-pro"],
+                    "enum": ["cherry-mini", "cherry", "cherry-pro", "cherry-2", "cherry-2-pro"],
                     "description": "The model variant to generate with.",
                     "default": "cherry-2-pro",
                 },
@@ -2802,6 +2864,7 @@ ARCHITECTURES: dict[str, ArchitectureInfo] = {
                 "prompt": {
                     "type": "string",
                     "minLength": 1,
+                    "maxLength": 20000,
                     "description": "The text prompt.",
                 },
                 "seed": {
@@ -2895,6 +2958,7 @@ ARCHITECTURES: dict[str, ArchitectureInfo] = {
                 "prompt": {
                     "type": "string",
                     "minLength": 1,
+                    "maxLength": 20000,
                     "description": "The text prompt.",
                 },
                 "seed": {
@@ -2959,6 +3023,7 @@ ARCHITECTURES: dict[str, ArchitectureInfo] = {
                 "prompt": {
                     "type": "string",
                     "minLength": 1,
+                    "maxLength": 20000,
                     "description": "The text prompt.",
                 },
                 "seed": {
@@ -3093,6 +3158,7 @@ ARCHITECTURES: dict[str, ArchitectureInfo] = {
                 "prompt": {
                     "type": "string",
                     "minLength": 1,
+                    "maxLength": 20000,
                     "description": "The text prompt.",
                 },
                 "seed": {
@@ -3174,6 +3240,7 @@ ARCHITECTURES: dict[str, ArchitectureInfo] = {
             "properties": {
                 "prompt": {
                     "type": "string",
+                    "maxLength": 20000,
                     "description": "Optional directions; leave out to let the model decide.",
                     "default": "",
                 },
@@ -3269,6 +3336,7 @@ ARCHITECTURES: dict[str, ArchitectureInfo] = {
                 "prompt": {
                     "type": "string",
                     "minLength": 1,
+                    "maxLength": 20000,
                     "description": "The text prompt.",
                 },
                 "seed": {
@@ -3379,6 +3447,7 @@ ARCHITECTURES: dict[str, ArchitectureInfo] = {
                 "prompt": {
                     "type": "string",
                     "minLength": 1,
+                    "maxLength": 20000,
                     "description": "The text prompt.",
                 },
                 "seed": {
@@ -3505,6 +3574,7 @@ ARCHITECTURES: dict[str, ArchitectureInfo] = {
                 "prompt": {
                     "type": "string",
                     "minLength": 1,
+                    "maxLength": 20000,
                     "description": "The text prompt.",
                 },
                 "seed": {
@@ -3631,6 +3701,7 @@ ARCHITECTURES: dict[str, ArchitectureInfo] = {
                 "prompt": {
                     "type": "string",
                     "minLength": 1,
+                    "maxLength": 20000,
                     "description": "The text prompt.",
                 },
                 "seed": {
@@ -3728,6 +3799,7 @@ ARCHITECTURES: dict[str, ArchitectureInfo] = {
                 "prompt": {
                     "type": "string",
                     "minLength": 1,
+                    "maxLength": 20000,
                     "description": "The text prompt.",
                 },
                 "seed": {
@@ -3743,7 +3815,7 @@ ARCHITECTURES: dict[str, ArchitectureInfo] = {
                 },
                 "model_id": {
                     "type": "string",
-                    "enum": ["seedance-2.0-mini", "seedance-2.0-fast", "seedance-2.0", "seedance-2.5"],
+                    "enum": ["seedance-2.0-mini", "seedance-2.0-fast", "seedance-2.0", "seedance-2.5-flash", "seedance-2.5"],
                     "description": "The model variant to generate with.",
                     "default": "seedance-2.5",
                 },
@@ -3828,6 +3900,7 @@ ARCHITECTURES: dict[str, ArchitectureInfo] = {
                 "prompt": {
                     "type": "string",
                     "minLength": 1,
+                    "maxLength": 20000,
                     "description": "The text prompt.",
                 },
                 "seed": {
@@ -3962,6 +4035,7 @@ ARCHITECTURES: dict[str, ArchitectureInfo] = {
                 "prompt": {
                     "type": "string",
                     "minLength": 1,
+                    "maxLength": 20000,
                     "description": "The text prompt.",
                 },
                 "seed": {
@@ -4040,6 +4114,7 @@ ARCHITECTURES: dict[str, ArchitectureInfo] = {
                 "prompt": {
                     "type": "string",
                     "minLength": 1,
+                    "maxLength": 20000,
                     "description": "The text prompt.",
                 },
                 "seed": {
@@ -4083,6 +4158,7 @@ ARCHITECTURES: dict[str, ArchitectureInfo] = {
                 "prompt": {
                     "type": "string",
                     "minLength": 1,
+                    "maxLength": 20000,
                     "description": "The text prompt.",
                 },
                 "seed": {
@@ -4126,6 +4202,7 @@ ARCHITECTURES: dict[str, ArchitectureInfo] = {
                 "prompt": {
                     "type": "string",
                     "minLength": 1,
+                    "maxLength": 20000,
                     "description": "The text prompt.",
                 },
                 "seed": {
@@ -4173,6 +4250,7 @@ ARCHITECTURES: dict[str, ArchitectureInfo] = {
                 "prompt": {
                     "type": "string",
                     "minLength": 1,
+                    "maxLength": 20000,
                     "description": "The text prompt.",
                 },
                 "seed": {
@@ -4188,13 +4266,13 @@ ARCHITECTURES: dict[str, ArchitectureInfo] = {
                 },
                 "model_id": {
                     "type": "string",
-                    "enum": ["seed-audio-1.0"],
+                    "enum": ["seed-audio-1.5", "seed-audio-1.0"],
                     "description": "The model variant to generate with.",
-                    "default": "seed-audio-1.0",
+                    "default": "seed-audio-1.5",
                 },
                 "duration": {
                     "type": "string",
-                    "enum": ["5", "10", "30", "60", "120"],
+                    "enum": ["5", "10", "30", "60", "90", "120", "180", "240", "300", "360"],
                     "description": "Clip length in seconds, as a token.",
                     "default": "5",
                 },
@@ -4211,6 +4289,19 @@ ARCHITECTURES: dict[str, ArchitectureInfo] = {
                     ],
                     "description": "The reference image. An https URL or a data URL.",
                 },
+                "video": {
+                    "anyOf": [
+                        {
+                            "type": "string",
+                            "format": "uri",
+                        },
+                        {
+                            "type": "string",
+                            "pattern": "^data:[^;,]+(?:;[^;,]+)*;base64,",
+                        },
+                    ],
+                    "description": "The source video. An https URL or a data URL.",
+                },
                 "sample_rate": {
                     "type": "number",
                     "default": 48000,
@@ -4224,6 +4315,60 @@ ARCHITECTURES: dict[str, ArchitectureInfo] = {
                     "default": 0,
                 },
                 "pitch_rate": {
+                    "type": "number",
+                    "default": 0,
+                },
+            },
+            "required": ["prompt"],
+            "additionalProperties": True,
+        },
+    },
+    "seed_tts": {
+        "name": "Seed TTS",
+        "type": "audio",
+        "schema": {
+            "type": "object",
+            "properties": {
+                "prompt": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 20000,
+                    "description": "The text prompt.",
+                },
+                "seed": {
+                    "anyOf": [
+                        {
+                            "type": "integer",
+                        },
+                        {
+                            "type": "null",
+                        },
+                    ],
+                    "description": "Integer seed for reproducible output; omit or send null for a random seed.",
+                },
+                "model_id": {
+                    "type": "string",
+                    "enum": ["seed-tts-3.0"],
+                    "description": "The model variant to generate with.",
+                    "default": "seed-tts-3.0",
+                },
+                "voice": {
+                    "type": "string",
+                    "enum": ["allison", "margaret", "megan", "daphne", "naomi", "natasha", "charlotte", "harriet", "dean", "nigel", "julian", "orion", "jasper", "rory", "harrison", "barnaby", "callum", "lucia", "renata", "diego", "elodie", "antoine", "stella", "sven", "matteo", "camila", "thiago", "haruka", "hiro", "minji", "jaeho", "xiaohe", "xiaotian", "fatma", "youssef", "aditi", "irina"],
+                    "description": "The voice that speaks the prompt.",
+                    "default": "allison",
+                },
+                "language": {
+                    "type": "string",
+                    "enum": ["auto", "af", "am", "ar", "as", "ast", "az", "be", "bg", "bn", "bs", "ca", "ceb", "ckb", "cs", "cy", "da", "de", "el", "en", "en-GB", "es", "es-MX", "et", "fa", "fi", "fil", "fr", "fuv", "gl", "gu", "ha", "he", "hi", "hr", "hu", "hy", "id", "ig", "is", "it", "ja", "jv", "ka", "kam", "kea", "kk", "km", "kn", "ko", "ky", "lb", "lg", "ln", "lo", "lt", "luo", "lv", "mi", "mk", "ml", "mn", "mr", "ms", "mt", "my", "ne", "nl", "no", "nso", "ny", "oc", "ory", "pa", "pl", "ps", "pt", "pt-BR", "ro", "ru", "sd", "sk", "sl", "sn", "sq", "sr", "sv", "sw", "ta", "te", "tg", "th", "tr", "uk", "umb", "ur", "uz", "vi", "wo", "xh", "yo", "yue", "zh", "zh-CN-x-beijing", "zh-CN-x-changsha", "zh-CN-x-dongbei", "zh-CN-x-henan", "zh-CN-x-hubei", "zh-CN-x-kejia", "zh-CN-x-minnan", "zh-CN-x-nanchang", "zh-CN-x-nanjing", "zh-CN-x-shaanxi", "zh-CN-x-shandong", "zh-CN-x-shanghai", "zh-CN-x-sichuan", "zh-CN-x-taiwan", "zh-CN-x-tangshan", "zh-CN-x-tianjin", "zu"],
+                    "description": "One of the listed tokens.",
+                    "default": "auto",
+                },
+                "speed": {
+                    "type": "number",
+                    "default": 1,
+                },
+                "pitch": {
                     "type": "number",
                     "default": 0,
                 },
