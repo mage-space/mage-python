@@ -5,11 +5,13 @@
 
 ### ⚠ BREAKING CHANGES
 
-* sync API spec ([#30](https://github.com/mage-space/mage-python/issues/30))
+* Berry, Blueberry, Kiwi and Raspberry no longer have typed configs: Mage has deprecated them. Use Lemon for video. ([#30](https://github.com/mage-space/mage-python/issues/30))
 
 ### Features
 
-* sync API spec ([#30](https://github.com/mage-space/mage-python/issues/30)) ([f1be8c0](https://github.com/mage-space/mage-python/commit/f1be8c0b220de8202aafbf755c8ae23609072d73))
+* Photoshoot (`photoshoot`): a whole set of photos of one person, pet or product from one photo, in four tiers: `photoshoot`, `photoshoot-ultra`, `photoshoot-plus` and `photoshoot-lite`. ([#30](https://github.com/mage-space/mage-python/issues/30)) ([f1be8c0](https://github.com/mage-space/mage-python/commit/f1be8c0b220de8202aafbf755c8ae23609072d73))
+* Every request carries `results`: every output in order, one for most models and every photo of a photoshoot, the cover first. Each output has an `id`. ([#30](https://github.com/mage-space/mage-python/issues/30))
+* A new error code, `input_unusable`: the request could not use one of its own files (gone, unreadable, or a length or shape the model refuses), and it is refunded. ([#30](https://github.com/mage-space/mage-python/issues/30))
 
 ## [0.1.0](https://github.com/mage-space/mage-python/compare/v0.0.1...v0.1.0) (2026-12-01)
 
