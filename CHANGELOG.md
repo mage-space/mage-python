@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.2.0](https://github.com/mage-space/mage-python/compare/v0.1.0...v0.2.0) (2026-12-04)
+
+
+### ⚠ BREAKING CHANGES
+
+* sync API spec ([#30](https://github.com/mage-space/mage-python/issues/30))
+
+### Features
+
+* sync API spec ([#30](https://github.com/mage-space/mage-python/issues/30)) ([f1be8c0](https://github.com/mage-space/mage-python/commit/f1be8c0b220de8202aafbf755c8ae23609072d73))
+
 ## [0.1.0](https://github.com/mage-space/mage-python/compare/v0.0.1...v0.1.0) (2026-12-01)
 
 
