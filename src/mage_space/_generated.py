@@ -18,8 +18,6 @@ __all__ = [
     "ArchitectureList",
     "ArchitectureMentions",
     "ArchitectureVideoInputs",
-    "BerryConfig",
-    "BlueberryConfig",
     "Character",
     "CharacterList",
     "CherryConfig",
@@ -38,12 +36,13 @@ __all__ = [
     "GenerationRequestError",
     "GenerationRequestResult",
     "GenerationRequestResultModeration",
+    "GenerationRequestResultsItem",
+    "GenerationRequestResultsItemModeration",
     "GptImage2Config",
     "GrokImageConfig",
     "GrokVideoConfig",
     "GuavaConfig",
     "HidreamConfig",
-    "KiwiConfig",
     "Krea2Config",
     "LemonConfig",
     "LtxVideoConfig",
@@ -55,9 +54,9 @@ __all__ = [
     "MinimaxMusicConfig",
     "MossImageConfig",
     "NanoBananaV2Config",
+    "PhotoshootConfig",
     "PlumConfig",
     "ProviderBlockReason",
-    "RaspberryConfig",
     "Reference",
     "ReferenceList",
     "SdxlPlusConfig",
@@ -75,13 +74,13 @@ __all__ = [
     "ZImageConfig",
 ]
 
-ErrorCode = Literal["unauthorized", "invalid_request", "invalid_config", "architecture_not_found", "architecture_retired", "request_not_found", "character_not_found", "reference_not_found", "not_found", "insufficient_gems", "payment_required", "forbidden", "content_blocked", "request_finished", "handle_taken", "too_many_requests", "generation_failed", "preprocess_refused", "internal_error"]
+ErrorCode = Literal["unauthorized", "invalid_request", "invalid_config", "architecture_not_found", "architecture_retired", "request_not_found", "character_not_found", "reference_not_found", "not_found", "insufficient_gems", "payment_required", "forbidden", "content_blocked", "request_finished", "handle_taken", "too_many_requests", "generation_failed", "preprocess_refused", "input_unusable", "internal_error"]
 """Every error code the API documents. New codes may appear."""
 
 ProviderBlockReason = Literal["likeness", "ip", "nsfw", "minors", "audio", "unspecified"]
 """Every reason the API documents for a model's provider refusing a request. New reasons may appear; treat an unknown one as `unspecified`."""
 
-ArchitectureId = Literal["anima", "chroma", "flux2", "gpt_image_2", "grok_image", "guava", "hidream", "krea_2", "mango", "minimax_h3_image", "moss_image", "nano_banana_v2", "sdxl_plus", "seedream", "stable_diffusion_v15", "stable_diffusion_v35_large", "stable_diffusion_xl", "z_image", "berry", "blueberry", "cherry", "grok_video", "kiwi", "lemon", "ltx_video", "magejutsu", "melon", "minimax_h3", "plum", "raspberry", "seedance", "wan_3", "wan_22", "eleven_music", "eleven_speech", "minimax_music", "seed_audio", "seed_tts"]
+ArchitectureId = Literal["anima", "chroma", "flux2", "gpt_image_2", "grok_image", "guava", "hidream", "krea_2", "mango", "minimax_h3_image", "moss_image", "nano_banana_v2", "photoshoot", "sdxl_plus", "seedream", "stable_diffusion_v15", "stable_diffusion_v35_large", "stable_diffusion_xl", "z_image", "cherry", "grok_video", "lemon", "ltx_video", "magejutsu", "melon", "minimax_h3", "plum", "seedance", "wan_3", "wan_22", "eleven_music", "eleven_speech", "minimax_music", "seed_audio", "seed_tts"]
 """The architectures this SDK version knows about."""
 
 
@@ -101,6 +100,8 @@ class GenerationRequestResultModeration(TypedDict):
 
 
 class GenerationRequestResult(TypedDict):
+    id: str
+    """The output's id: the request's own for its first output, and its own for each further one. Pass it as `result_id` to act on that output."""
     type: Literal["image", "video", "audio"]
     """The media type of the output."""
     url: str
@@ -114,6 +115,31 @@ class GenerationRequestResult(TypedDict):
     expires_at: str | None
     """When `url` stops working: 30 days after the request for temporary media, or null for permanent media."""
     moderation: GenerationRequestResultModeration
+    """Moderation flags on the output."""
+
+
+class GenerationRequestResultsItemModeration(TypedDict):
+    """Moderation flags on the output."""
+    nsfw: bool
+    """Whether moderation flagged the output as NSFW."""
+
+
+class GenerationRequestResultsItem(TypedDict):
+    id: str
+    """The output's id: the request's own for its first output, and its own for each further one. Pass it as `result_id` to act on that output."""
+    type: Literal["image", "video", "audio"]
+    """The media type of the output."""
+    url: str
+    """Where to download the output."""
+    width: int
+    """Output width in pixels; 0 for audio."""
+    height: int
+    """Output height in pixels; 0 for audio."""
+    seed: int
+    """The seed the generation ran with."""
+    expires_at: str | None
+    """When `url` stops working: 30 days after the request for temporary media, or null for permanent media."""
+    moderation: GenerationRequestResultsItemModeration
     """Moderation flags on the output."""
 
 
@@ -143,7 +169,9 @@ class GenerationRequest(TypedDict):
     """When the request last changed."""
     billing: GenerationRequestBilling
     result: GenerationRequestResult | None
-    """The output once `status` is `completed`, else null."""
+    """The output once `status` is `completed` (the first of `results`), else null."""
+    results: list[GenerationRequestResultsItem]
+    """Every output once `status` is `completed`, in order: one for most models, and every photo of a multi-output model such as a photoshoot, the cover first. Empty until then, and when the request failed or was cancelled."""
     error: GenerationRequestError | None
     """Why the request failed once `status` is `failed`, else null."""
     status_url: str
@@ -629,6 +657,36 @@ class NanoBananaV2Config(TypedDict):
     """Default: `false`."""
 
 
+class PhotoshootConfig(TypedDict):
+    """A partial config for Photoshoot. Sent to `POST /v1/photoshoot/generate`."""
+    prompt: NotRequired[str]
+    """Optional directions; leave out to let the model decide. Default: `""`."""
+    seed: NotRequired[int | None]
+    """Integer seed for reproducible output; omit or send null for a random seed."""
+    model_id: NotRequired[Literal["photoshoot", "photoshoot-ultra", "photoshoot-plus", "photoshoot-lite"]]
+    """The model variant to generate with. Default: `"photoshoot"`."""
+    aspect_ratio: NotRequired[Literal["4:5", "1:1", "9:16", "2:3", "3:2", "16:9"]]
+    """Aspect ratio as `W:H`. Default: `"4:5"`."""
+    resolution: NotRequired[Literal["2K", "4K"]]
+    """Output resolution token. Default: `"2K"`."""
+    vibe: NotRequired[Literal["automatic", "custom", "auraFarming", "nightOutFlash", "oldMoney", "digicam", "mirrorSelfie", "goldenHour", "gymAesthetic", "bedAnywhere", "underwaterDream", "profilePics", "fairyTale", "sciFi", "autumnWalk", "moviePosters", "fantasyEpic", "lakeHouse", "anime", "aroundTheWorld", "magazineCovers", "yacht", "storeListing", "holidayCard", "socialFeed", "cherryBlossom", "stormySea", "editorial", "iceland", "snowDay", "poolside", "moods", "eighties", "tropical", "giantAndTiny", "forest", "stickerPack", "everyArtStyle", "filmStill", "alternateLives", "blackAndWhite", "perfumeAd", "flowerField", "tokyoNight", "desertRoadTrip", "adCampaign", "desertDunes", "slowMorning", "blackTie", "countryside", "kyotoGarden", "rainyWindow", "santorini", "renaissance", "westernFilm", "moonlight", "vacationAlbum", "hotelLobby", "alpineCabin", "privateJet", "parisMorning", "decades", "blueHour", "marrakech", "londonFog", "lisbon", "farmersMarket", "rooftopSunset", "skiTrip", "albumCovers"]]
+    """One of the listed tokens. Default: `"automatic"`."""
+    gender: NotRequired[Literal["auto", "woman", "man", "none"]]
+    """One of the listed tokens. Default: `"auto"`."""
+    outfit: NotRequired[Literal["original", "restyle", "own"]]
+    """One of the listed tokens. Default: `"original"`."""
+    image: NotRequired[str]
+    """The reference image. An https URL or a data URL. Default: `""`."""
+    additional_images: NotRequired[list[str]]
+    """Additional reference images. Each an https URL or a data URL."""
+    companion_images: NotRequired[list[str]]
+    """Photos of a second person or pet in every photo. Each an https URL or a data URL."""
+    look_images: NotRequired[list[str]]
+    """Photos a `custom` vibe takes its look from. Each an https URL or a data URL."""
+    count: NotRequired[float]
+    """Default: `8`."""
+
+
 class SdxlPlusConfig(TypedDict):
     """A partial config for SDXL Plus. Sent to `POST /v1/sdxl_plus/generate`."""
     prompt: str
@@ -779,54 +837,6 @@ class ZImageConfig(TypedDict):
     """Default: `0`."""
 
 
-class BerryConfig(TypedDict):
-    """A partial config for Berry. Sent to `POST /v1/berry/generate`."""
-    prompt: str
-    """The text prompt."""
-    seed: NotRequired[int | None]
-    """Integer seed for reproducible output; omit or send null for a random seed."""
-    model_id: NotRequired[Literal["berry", "berry-2"]]
-    """The model variant to generate with. Default: `"berry-2"`."""
-    aspect_ratio: NotRequired[Literal["16:9", "9:16", "1:1", "4:3", "3:4", "4:5", "5:4"]]
-    """Aspect ratio as `W:H`. Default: `"16:9"`."""
-    resolution: NotRequired[Literal["720p", "1080p", "480p"]]
-    """Output resolution token. Default: `"480p"`."""
-    duration: NotRequired[Literal["3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15"]]
-    """Clip length in seconds, as a token. Default: `"3"`."""
-    first_image: NotRequired[str]
-    """The first frame image. An https URL or a data URL."""
-    image: NotRequired[str]
-    """The reference image. An https URL or a data URL."""
-    additional_images: NotRequired[list[str]]
-    """Additional reference images. Each an https URL or a data URL."""
-    video: NotRequired[str]
-    """The source video. An https URL or a data URL."""
-
-
-class BlueberryConfig(TypedDict):
-    """A partial config for Blueberry. Sent to `POST /v1/blueberry/generate`."""
-    prompt: str
-    """The text prompt."""
-    seed: NotRequired[int | None]
-    """Integer seed for reproducible output; omit or send null for a random seed."""
-    model_id: NotRequired[Literal["blueberry", "blueberry-v2"]]
-    """The model variant to generate with. Default: `"blueberry-v2"`."""
-    aspect_ratio: NotRequired[Literal["16:9", "4:3", "1:1", "3:4", "9:16"]]
-    """Aspect ratio as `W:H`. Default: `"16:9"`."""
-    resolution: NotRequired[Literal["720p", "1080p"]]
-    """Output resolution token. Default: `"720p"`."""
-    duration: NotRequired[Literal["2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15"]]
-    """Clip length in seconds, as a token. Default: `"4"`."""
-    first_image: NotRequired[str]
-    """The first frame image. An https URL or a data URL."""
-    last_image: NotRequired[str]
-    """The last frame image. An https URL or a data URL."""
-    shot_type: NotRequired[str]
-    """Default: `"single"`."""
-    prompt_extend: NotRequired[bool]
-    """Default: `false`."""
-
-
 class CherryConfig(TypedDict):
     """A partial config for Cherry. Sent to `POST /v1/cherry/generate`."""
     prompt: str
@@ -871,24 +881,6 @@ class GrokVideoConfig(TypedDict):
     """Additional reference images. Each an https URL or a data URL."""
     video: NotRequired[str]
     """The source video. An https URL or a data URL."""
-
-
-class KiwiConfig(TypedDict):
-    """A partial config for Kiwi. Sent to `POST /v1/kiwi/generate`."""
-    prompt: str
-    """The text prompt."""
-    seed: NotRequired[int | None]
-    """Integer seed for reproducible output; omit or send null for a random seed."""
-    model_id: NotRequired[Literal["kiwi"]]
-    """The model variant to generate with. Default: `"kiwi"`."""
-    aspect_ratio: NotRequired[Literal["16:9", "4:3", "1:1", "3:4", "9:16"]]
-    """Aspect ratio as `W:H`. Default: `"16:9"`."""
-    resolution: NotRequired[Literal["480p", "720p", "1080p"]]
-    """Output resolution token. Default: `"480p"`."""
-    duration: NotRequired[Literal["5", "10"]]
-    """Clip length in seconds, as a token. Default: `"5"`."""
-    first_image: NotRequired[str]
-    """The first frame image. An https URL or a data URL."""
 
 
 class LemonConfig(TypedDict):
@@ -1051,30 +1043,6 @@ class PlumConfig(TypedDict):
     """Additional reference images. Each an https URL or a data URL."""
     videos: NotRequired[list[str]]
     """The source videos. Each an https URL or a data URL."""
-    use_character_voices: NotRequired[bool]
-    """Default: `true`."""
-
-
-class RaspberryConfig(TypedDict):
-    """A partial config for Raspberry. Sent to `POST /v1/raspberry/generate`."""
-    prompt: str
-    """The text prompt."""
-    seed: NotRequired[int | None]
-    """Integer seed for reproducible output; omit or send null for a random seed."""
-    model_id: NotRequired[Literal["raspberry"]]
-    """The model variant to generate with. Default: `"raspberry"`."""
-    aspect_ratio: NotRequired[Literal["16:9", "4:3", "1:1", "3:4", "9:16"]]
-    """Aspect ratio as `W:H`. Default: `"16:9"`."""
-    resolution: NotRequired[Literal["720p", "1080p"]]
-    """Output resolution token. Default: `"720p"`."""
-    duration: NotRequired[Literal["2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15"]]
-    """Clip length in seconds, as a token. Default: `"4"`."""
-    first_image: NotRequired[str]
-    """The first frame image. An https URL or a data URL."""
-    image: NotRequired[str]
-    """The reference image. An https URL or a data URL."""
-    additional_images: NotRequired[list[str]]
-    """Additional reference images. Each an https URL or a data URL."""
     use_character_voices: NotRequired[bool]
     """Default: `true`."""
 
@@ -2104,6 +2072,136 @@ ARCHITECTURES: dict[str, ArchitectureInfo] = {
             "additionalProperties": True,
         },
     },
+    "photoshoot": {
+        "name": "Photoshoot",
+        "type": "image",
+        "schema": {
+            "type": "object",
+            "properties": {
+                "prompt": {
+                    "type": "string",
+                    "maxLength": 20000,
+                    "description": "Optional directions; leave out to let the model decide.",
+                    "default": "",
+                },
+                "seed": {
+                    "anyOf": [
+                        {
+                            "type": "integer",
+                        },
+                        {
+                            "type": "null",
+                        },
+                    ],
+                    "description": "Integer seed for reproducible output; omit or send null for a random seed.",
+                },
+                "model_id": {
+                    "type": "string",
+                    "enum": ["photoshoot", "photoshoot-ultra", "photoshoot-plus", "photoshoot-lite"],
+                    "description": "The model variant to generate with.",
+                    "default": "photoshoot",
+                },
+                "aspect_ratio": {
+                    "type": "string",
+                    "enum": ["4:5", "1:1", "9:16", "2:3", "3:2", "16:9"],
+                    "description": "Aspect ratio as `W:H`.",
+                    "default": "4:5",
+                },
+                "resolution": {
+                    "type": "string",
+                    "enum": ["2K", "4K"],
+                    "description": "Output resolution token.",
+                    "default": "2K",
+                },
+                "vibe": {
+                    "type": "string",
+                    "enum": ["automatic", "custom", "auraFarming", "nightOutFlash", "oldMoney", "digicam", "mirrorSelfie", "goldenHour", "gymAesthetic", "bedAnywhere", "underwaterDream", "profilePics", "fairyTale", "sciFi", "autumnWalk", "moviePosters", "fantasyEpic", "lakeHouse", "anime", "aroundTheWorld", "magazineCovers", "yacht", "storeListing", "holidayCard", "socialFeed", "cherryBlossom", "stormySea", "editorial", "iceland", "snowDay", "poolside", "moods", "eighties", "tropical", "giantAndTiny", "forest", "stickerPack", "everyArtStyle", "filmStill", "alternateLives", "blackAndWhite", "perfumeAd", "flowerField", "tokyoNight", "desertRoadTrip", "adCampaign", "desertDunes", "slowMorning", "blackTie", "countryside", "kyotoGarden", "rainyWindow", "santorini", "renaissance", "westernFilm", "moonlight", "vacationAlbum", "hotelLobby", "alpineCabin", "privateJet", "parisMorning", "decades", "blueHour", "marrakech", "londonFog", "lisbon", "farmersMarket", "rooftopSunset", "skiTrip", "albumCovers"],
+                    "description": "One of the listed tokens.",
+                    "default": "automatic",
+                },
+                "gender": {
+                    "type": "string",
+                    "enum": ["auto", "woman", "man", "none"],
+                    "description": "One of the listed tokens.",
+                    "default": "auto",
+                },
+                "outfit": {
+                    "type": "string",
+                    "enum": ["original", "restyle", "own"],
+                    "description": "One of the listed tokens.",
+                    "default": "original",
+                },
+                "image": {
+                    "anyOf": [
+                        {
+                            "type": "string",
+                            "format": "uri",
+                        },
+                        {
+                            "type": "string",
+                            "pattern": "^data:[^;,]+(?:;[^;,]+)*;base64,",
+                        },
+                    ],
+                    "description": "The reference image. An https URL or a data URL.",
+                    "default": "",
+                },
+                "additional_images": {
+                    "type": "array",
+                    "items": {
+                        "anyOf": [
+                            {
+                                "type": "string",
+                                "format": "uri",
+                            },
+                            {
+                                "type": "string",
+                                "pattern": "^data:[^;,]+(?:;[^;,]+)*;base64,",
+                            },
+                        ],
+                    },
+                    "description": "Additional reference images. Each an https URL or a data URL.",
+                },
+                "companion_images": {
+                    "type": "array",
+                    "items": {
+                        "anyOf": [
+                            {
+                                "type": "string",
+                                "format": "uri",
+                            },
+                            {
+                                "type": "string",
+                                "pattern": "^data:[^;,]+(?:;[^;,]+)*;base64,",
+                            },
+                        ],
+                    },
+                    "description": "Photos of a second person or pet in every photo. Each an https URL or a data URL.",
+                },
+                "look_images": {
+                    "type": "array",
+                    "items": {
+                        "anyOf": [
+                            {
+                                "type": "string",
+                                "format": "uri",
+                            },
+                            {
+                                "type": "string",
+                                "pattern": "^data:[^;,]+(?:;[^;,]+)*;base64,",
+                            },
+                        ],
+                    },
+                    "description": "Photos a `custom` vibe takes its look from. Each an https URL or a data URL.",
+                },
+                "count": {
+                    "type": "number",
+                    "default": 8,
+                },
+            },
+            "additionalProperties": True,
+            "required": [],
+        },
+    },
     "sdxl_plus": {
         "name": "SDXL Plus",
         "type": "image",
@@ -2561,199 +2659,6 @@ ARCHITECTURES: dict[str, ArchitectureInfo] = {
             "additionalProperties": True,
         },
     },
-    "berry": {
-        "name": "Berry",
-        "type": "video",
-        "schema": {
-            "type": "object",
-            "properties": {
-                "prompt": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 20000,
-                    "description": "The text prompt.",
-                },
-                "seed": {
-                    "anyOf": [
-                        {
-                            "type": "integer",
-                        },
-                        {
-                            "type": "null",
-                        },
-                    ],
-                    "description": "Integer seed for reproducible output; omit or send null for a random seed.",
-                },
-                "model_id": {
-                    "type": "string",
-                    "enum": ["berry", "berry-2"],
-                    "description": "The model variant to generate with.",
-                    "default": "berry-2",
-                },
-                "aspect_ratio": {
-                    "type": "string",
-                    "enum": ["16:9", "9:16", "1:1", "4:3", "3:4", "4:5", "5:4"],
-                    "description": "Aspect ratio as `W:H`.",
-                    "default": "16:9",
-                },
-                "resolution": {
-                    "type": "string",
-                    "enum": ["720p", "1080p", "480p"],
-                    "description": "Output resolution token.",
-                    "default": "480p",
-                },
-                "duration": {
-                    "type": "string",
-                    "enum": ["3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15"],
-                    "description": "Clip length in seconds, as a token.",
-                    "default": "3",
-                },
-                "first_image": {
-                    "anyOf": [
-                        {
-                            "type": "string",
-                            "format": "uri",
-                        },
-                        {
-                            "type": "string",
-                            "pattern": "^data:[^;,]+(?:;[^;,]+)*;base64,",
-                        },
-                    ],
-                    "description": "The first frame image. An https URL or a data URL.",
-                },
-                "image": {
-                    "anyOf": [
-                        {
-                            "type": "string",
-                            "format": "uri",
-                        },
-                        {
-                            "type": "string",
-                            "pattern": "^data:[^;,]+(?:;[^;,]+)*;base64,",
-                        },
-                    ],
-                    "description": "The reference image. An https URL or a data URL.",
-                },
-                "additional_images": {
-                    "type": "array",
-                    "items": {
-                        "anyOf": [
-                            {
-                                "type": "string",
-                                "format": "uri",
-                            },
-                            {
-                                "type": "string",
-                                "pattern": "^data:[^;,]+(?:;[^;,]+)*;base64,",
-                            },
-                        ],
-                    },
-                    "description": "Additional reference images. Each an https URL or a data URL.",
-                },
-                "video": {
-                    "anyOf": [
-                        {
-                            "type": "string",
-                            "format": "uri",
-                        },
-                        {
-                            "type": "string",
-                            "pattern": "^data:[^;,]+(?:;[^;,]+)*;base64,",
-                        },
-                    ],
-                    "description": "The source video. An https URL or a data URL.",
-                },
-            },
-            "required": ["prompt"],
-            "additionalProperties": True,
-        },
-    },
-    "blueberry": {
-        "name": "Blueberry",
-        "type": "video",
-        "schema": {
-            "type": "object",
-            "properties": {
-                "prompt": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 20000,
-                    "description": "The text prompt.",
-                },
-                "seed": {
-                    "anyOf": [
-                        {
-                            "type": "integer",
-                        },
-                        {
-                            "type": "null",
-                        },
-                    ],
-                    "description": "Integer seed for reproducible output; omit or send null for a random seed.",
-                },
-                "model_id": {
-                    "type": "string",
-                    "enum": ["blueberry", "blueberry-v2"],
-                    "description": "The model variant to generate with.",
-                    "default": "blueberry-v2",
-                },
-                "aspect_ratio": {
-                    "type": "string",
-                    "enum": ["16:9", "4:3", "1:1", "3:4", "9:16"],
-                    "description": "Aspect ratio as `W:H`.",
-                    "default": "16:9",
-                },
-                "resolution": {
-                    "type": "string",
-                    "enum": ["720p", "1080p"],
-                    "description": "Output resolution token.",
-                    "default": "720p",
-                },
-                "duration": {
-                    "type": "string",
-                    "enum": ["2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15"],
-                    "description": "Clip length in seconds, as a token.",
-                    "default": "4",
-                },
-                "first_image": {
-                    "anyOf": [
-                        {
-                            "type": "string",
-                            "format": "uri",
-                        },
-                        {
-                            "type": "string",
-                            "pattern": "^data:[^;,]+(?:;[^;,]+)*;base64,",
-                        },
-                    ],
-                    "description": "The first frame image. An https URL or a data URL.",
-                },
-                "last_image": {
-                    "anyOf": [
-                        {
-                            "type": "string",
-                            "format": "uri",
-                        },
-                        {
-                            "type": "string",
-                            "pattern": "^data:[^;,]+(?:;[^;,]+)*;base64,",
-                        },
-                    ],
-                    "description": "The last frame image. An https URL or a data URL.",
-                },
-                "shot_type": {
-                    "type": "string",
-                    "default": "single",
-                },
-                "prompt_extend": {
-                    "type": "boolean",
-                    "default": False,
-                },
-            },
-            "required": ["prompt"],
-            "additionalProperties": True,
-        },
-    },
     "cherry": {
         "name": "Cherry",
         "type": "video",
@@ -2943,71 +2848,6 @@ ARCHITECTURES: dict[str, ArchitectureInfo] = {
                         },
                     ],
                     "description": "The source video. An https URL or a data URL.",
-                },
-            },
-            "required": ["prompt"],
-            "additionalProperties": True,
-        },
-    },
-    "kiwi": {
-        "name": "Kiwi",
-        "type": "video",
-        "schema": {
-            "type": "object",
-            "properties": {
-                "prompt": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 20000,
-                    "description": "The text prompt.",
-                },
-                "seed": {
-                    "anyOf": [
-                        {
-                            "type": "integer",
-                        },
-                        {
-                            "type": "null",
-                        },
-                    ],
-                    "description": "Integer seed for reproducible output; omit or send null for a random seed.",
-                },
-                "model_id": {
-                    "type": "string",
-                    "enum": ["kiwi"],
-                    "description": "The model variant to generate with.",
-                    "default": "kiwi",
-                },
-                "aspect_ratio": {
-                    "type": "string",
-                    "enum": ["16:9", "4:3", "1:1", "3:4", "9:16"],
-                    "description": "Aspect ratio as `W:H`.",
-                    "default": "16:9",
-                },
-                "resolution": {
-                    "type": "string",
-                    "enum": ["480p", "720p", "1080p"],
-                    "description": "Output resolution token.",
-                    "default": "480p",
-                },
-                "duration": {
-                    "type": "string",
-                    "enum": ["5", "10"],
-                    "description": "Clip length in seconds, as a token.",
-                    "default": "5",
-                },
-                "first_image": {
-                    "anyOf": [
-                        {
-                            "type": "string",
-                            "format": "uri",
-                        },
-                        {
-                            "type": "string",
-                            "pattern": "^data:[^;,]+(?:;[^;,]+)*;base64,",
-                        },
-                    ],
-                    "description": "The first frame image. An https URL or a data URL.",
                 },
             },
             "required": ["prompt"],
@@ -3682,104 +3522,6 @@ ARCHITECTURES: dict[str, ArchitectureInfo] = {
                         ],
                     },
                     "description": "The source videos. Each an https URL or a data URL.",
-                },
-                "use_character_voices": {
-                    "type": "boolean",
-                    "default": True,
-                },
-            },
-            "required": ["prompt"],
-            "additionalProperties": True,
-        },
-    },
-    "raspberry": {
-        "name": "Raspberry",
-        "type": "video",
-        "schema": {
-            "type": "object",
-            "properties": {
-                "prompt": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 20000,
-                    "description": "The text prompt.",
-                },
-                "seed": {
-                    "anyOf": [
-                        {
-                            "type": "integer",
-                        },
-                        {
-                            "type": "null",
-                        },
-                    ],
-                    "description": "Integer seed for reproducible output; omit or send null for a random seed.",
-                },
-                "model_id": {
-                    "type": "string",
-                    "enum": ["raspberry"],
-                    "description": "The model variant to generate with.",
-                    "default": "raspberry",
-                },
-                "aspect_ratio": {
-                    "type": "string",
-                    "enum": ["16:9", "4:3", "1:1", "3:4", "9:16"],
-                    "description": "Aspect ratio as `W:H`.",
-                    "default": "16:9",
-                },
-                "resolution": {
-                    "type": "string",
-                    "enum": ["720p", "1080p"],
-                    "description": "Output resolution token.",
-                    "default": "720p",
-                },
-                "duration": {
-                    "type": "string",
-                    "enum": ["2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15"],
-                    "description": "Clip length in seconds, as a token.",
-                    "default": "4",
-                },
-                "first_image": {
-                    "anyOf": [
-                        {
-                            "type": "string",
-                            "format": "uri",
-                        },
-                        {
-                            "type": "string",
-                            "pattern": "^data:[^;,]+(?:;[^;,]+)*;base64,",
-                        },
-                    ],
-                    "description": "The first frame image. An https URL or a data URL.",
-                },
-                "image": {
-                    "anyOf": [
-                        {
-                            "type": "string",
-                            "format": "uri",
-                        },
-                        {
-                            "type": "string",
-                            "pattern": "^data:[^;,]+(?:;[^;,]+)*;base64,",
-                        },
-                    ],
-                    "description": "The reference image. An https URL or a data URL.",
-                },
-                "additional_images": {
-                    "type": "array",
-                    "items": {
-                        "anyOf": [
-                            {
-                                "type": "string",
-                                "format": "uri",
-                            },
-                            {
-                                "type": "string",
-                                "pattern": "^data:[^;,]+(?:;[^;,]+)*;base64,",
-                            },
-                        ],
-                    },
-                    "description": "Additional reference images. Each an https URL or a data URL.",
                 },
                 "use_character_voices": {
                     "type": "boolean",
