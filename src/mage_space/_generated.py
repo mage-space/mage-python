@@ -42,6 +42,7 @@ __all__ = [
     "GrokImageConfig",
     "GrokVideoConfig",
     "GuavaConfig",
+    "HappywanConfig",
     "HidreamConfig",
     "Krea2Config",
     "LemonConfig",
@@ -80,7 +81,7 @@ ErrorCode = Literal["unauthorized", "invalid_request", "invalid_config", "archit
 ProviderBlockReason = Literal["likeness", "ip", "nsfw", "minors", "audio", "unspecified"]
 """Every reason the API documents for a model's provider refusing a request. New reasons may appear; treat an unknown one as `unspecified`."""
 
-ArchitectureId = Literal["anima", "chroma", "flux2", "gpt_image_2", "grok_image", "guava", "hidream", "krea_2", "mango", "minimax_h3_image", "moss_image", "nano_banana_v2", "photoshoot", "sdxl_plus", "seedream", "stable_diffusion_v15", "stable_diffusion_v35_large", "stable_diffusion_xl", "z_image", "cherry", "grok_video", "lemon", "ltx_video", "magejutsu", "melon", "minimax_h3", "plum", "seedance", "wan_3", "wan_22", "eleven_music", "eleven_speech", "minimax_music", "seed_audio", "seed_tts"]
+ArchitectureId = Literal["anima", "chroma", "flux2", "gpt_image_2", "grok_image", "guava", "hidream", "krea_2", "mango", "minimax_h3_image", "moss_image", "nano_banana_v2", "photoshoot", "sdxl_plus", "seedream", "stable_diffusion_v15", "stable_diffusion_v35_large", "stable_diffusion_xl", "z_image", "cherry", "grok_video", "happywan", "lemon", "ltx_video", "magejutsu", "melon", "minimax_h3", "plum", "seedance", "wan_3", "wan_22", "eleven_music", "eleven_speech", "minimax_music", "seed_audio", "seed_tts"]
 """The architectures this SDK version knows about."""
 
 
@@ -881,6 +882,36 @@ class GrokVideoConfig(TypedDict):
     """Additional reference images. Each an https URL or a data URL."""
     video: NotRequired[str]
     """The source video. An https URL or a data URL."""
+
+
+class HappywanConfig(TypedDict):
+    """A partial config for HappyWan. Sent to `POST /v1/happywan/generate`."""
+    prompt: str
+    """The text prompt."""
+    seed: NotRequired[int | None]
+    """Integer seed for reproducible output; omit or send null for a random seed."""
+    model_id: NotRequired[Literal["happywan"]]
+    """The model variant to generate with. Default: `"happywan"`."""
+    aspect_ratio: NotRequired[Literal["21:9", "16:9", "4:3", "1:1", "3:4", "9:16"]]
+    """Aspect ratio as `W:H`. Default: `"16:9"`."""
+    resolution: NotRequired[Literal["480p", "720p", "1080p"]]
+    """Output resolution token. Default: `"480p"`."""
+    duration: NotRequired[Literal["2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "24", "25", "26", "27", "28", "29", "30", "31", "32", "33", "34", "35", "36", "37", "38", "39", "40", "41", "42", "43", "44", "45"]]
+    """Clip length in seconds, as a token. Default: `"2"`."""
+    first_image: NotRequired[str]
+    """The first frame image. An https URL or a data URL."""
+    last_image: NotRequired[str]
+    """The last frame image. An https URL or a data URL."""
+    image: NotRequired[str]
+    """The reference image. An https URL or a data URL."""
+    additional_images: NotRequired[list[str]]
+    """Additional reference images. Each an https URL or a data URL."""
+    videos: NotRequired[list[str]]
+    """The source videos. Each an https URL or a data URL."""
+    audio: NotRequired[bool]
+    """Default: `true`."""
+    use_character_voices: NotRequired[bool]
+    """Default: `true`."""
 
 
 class LemonConfig(TypedDict):
@@ -2848,6 +2879,137 @@ ARCHITECTURES: dict[str, ArchitectureInfo] = {
                         },
                     ],
                     "description": "The source video. An https URL or a data URL.",
+                },
+            },
+            "required": ["prompt"],
+            "additionalProperties": True,
+        },
+    },
+    "happywan": {
+        "name": "HappyWan",
+        "type": "video",
+        "schema": {
+            "type": "object",
+            "properties": {
+                "prompt": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 20000,
+                    "description": "The text prompt.",
+                },
+                "seed": {
+                    "anyOf": [
+                        {
+                            "type": "integer",
+                        },
+                        {
+                            "type": "null",
+                        },
+                    ],
+                    "description": "Integer seed for reproducible output; omit or send null for a random seed.",
+                },
+                "model_id": {
+                    "type": "string",
+                    "enum": ["happywan"],
+                    "description": "The model variant to generate with.",
+                    "default": "happywan",
+                },
+                "aspect_ratio": {
+                    "type": "string",
+                    "enum": ["21:9", "16:9", "4:3", "1:1", "3:4", "9:16"],
+                    "description": "Aspect ratio as `W:H`.",
+                    "default": "16:9",
+                },
+                "resolution": {
+                    "type": "string",
+                    "enum": ["480p", "720p", "1080p"],
+                    "description": "Output resolution token.",
+                    "default": "480p",
+                },
+                "duration": {
+                    "type": "string",
+                    "enum": ["2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "24", "25", "26", "27", "28", "29", "30", "31", "32", "33", "34", "35", "36", "37", "38", "39", "40", "41", "42", "43", "44", "45"],
+                    "description": "Clip length in seconds, as a token.",
+                    "default": "2",
+                },
+                "first_image": {
+                    "anyOf": [
+                        {
+                            "type": "string",
+                            "format": "uri",
+                        },
+                        {
+                            "type": "string",
+                            "pattern": "^data:[^;,]+(?:;[^;,]+)*;base64,",
+                        },
+                    ],
+                    "description": "The first frame image. An https URL or a data URL.",
+                },
+                "last_image": {
+                    "anyOf": [
+                        {
+                            "type": "string",
+                            "format": "uri",
+                        },
+                        {
+                            "type": "string",
+                            "pattern": "^data:[^;,]+(?:;[^;,]+)*;base64,",
+                        },
+                    ],
+                    "description": "The last frame image. An https URL or a data URL.",
+                },
+                "image": {
+                    "anyOf": [
+                        {
+                            "type": "string",
+                            "format": "uri",
+                        },
+                        {
+                            "type": "string",
+                            "pattern": "^data:[^;,]+(?:;[^;,]+)*;base64,",
+                        },
+                    ],
+                    "description": "The reference image. An https URL or a data URL.",
+                },
+                "additional_images": {
+                    "type": "array",
+                    "items": {
+                        "anyOf": [
+                            {
+                                "type": "string",
+                                "format": "uri",
+                            },
+                            {
+                                "type": "string",
+                                "pattern": "^data:[^;,]+(?:;[^;,]+)*;base64,",
+                            },
+                        ],
+                    },
+                    "description": "Additional reference images. Each an https URL or a data URL.",
+                },
+                "videos": {
+                    "type": "array",
+                    "items": {
+                        "anyOf": [
+                            {
+                                "type": "string",
+                                "format": "uri",
+                            },
+                            {
+                                "type": "string",
+                                "pattern": "^data:[^;,]+(?:;[^;,]+)*;base64,",
+                            },
+                        ],
+                    },
+                    "description": "The source videos. Each an https URL or a data URL.",
+                },
+                "audio": {
+                    "type": "boolean",
+                    "default": True,
+                },
+                "use_character_voices": {
+                    "type": "boolean",
+                    "default": True,
                 },
             },
             "required": ["prompt"],
