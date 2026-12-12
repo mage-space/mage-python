@@ -91,7 +91,7 @@ class GenerationRequestBilling(TypedDict):
     gems_charged: float
     """Gems debited for the request."""
     gems_refunded: NotRequired[float]
-    """Gems returned to the account; present on failed requests."""
+    """Gems returned to the account; present on failed requests, and on an image set that completed with fewer `results` than its `count` (the missing share of its price)."""
 
 
 class GenerationRequestResultModeration(TypedDict):
@@ -640,18 +640,20 @@ class NanoBananaV2Config(TypedDict):
     """The text prompt."""
     seed: NotRequired[int | None]
     """Integer seed for reproducible output; omit or send null for a random seed."""
-    model_id: NotRequired[Literal["nano-banana-v2", "nano-banana-v2.1"]]
-    """The model variant to generate with. Default: `"nano-banana-v2.1"`."""
-    aspect_ratio: NotRequired[Literal["1:1", "3:2", "2:3", "3:4", "4:1", "4:3", "4:5", "5:4", "8:1", "9:16", "16:9", "21:9"]]
+    model_id: NotRequired[Literal["nano-banana-v3", "nano-banana-v2.1", "nano-banana-v2"]]
+    """The model variant to generate with. Default: `"nano-banana-v3"`."""
+    aspect_ratio: NotRequired[Literal["1:1", "1:4", "1:8", "3:2", "2:3", "3:4", "4:1", "4:3", "4:5", "5:4", "8:1", "9:16", "16:9", "21:9"]]
     """Aspect ratio as `W:H`. Default: `"1:1"`."""
-    resolution: NotRequired[Literal["512", "1K", "2K", "4K"]]
+    resolution: NotRequired[Literal["512", "1K", "2K", "4K", "8K"]]
     """Output resolution token. Default: `"1K"`."""
+    thinking_level: NotRequired[Literal["minimal", "medium", "high"]]
+    """One of the listed tokens. Default: `"minimal"`."""
+    background: NotRequired[Literal["auto", "transparent", "opaque"]]
+    """One of the listed tokens. Default: `"auto"`."""
     image: NotRequired[str]
     """The reference image. An https URL or a data URL."""
     additional_images: NotRequired[list[str]]
     """Additional reference images. Each an https URL or a data URL."""
-    thinking_level: NotRequired[str]
-    """Default: `"minimal"`."""
     web_search: NotRequired[bool]
     """Default: `false`."""
     image_search: NotRequired[bool]
@@ -920,13 +922,13 @@ class LemonConfig(TypedDict):
     """The text prompt."""
     seed: NotRequired[int | None]
     """Integer seed for reproducible output; omit or send null for a random seed."""
-    model_id: NotRequired[Literal["lemon"]]
+    model_id: NotRequired[Literal["lemon", "lemon-2"]]
     """The model variant to generate with. Default: `"lemon"`."""
-    aspect_ratio: NotRequired[Literal["16:9", "4:3", "1:1", "3:4", "9:16"]]
+    aspect_ratio: NotRequired[Literal["21:9", "16:9", "4:3", "1:1", "3:4", "9:16"]]
     """Aspect ratio as `W:H`. Default: `"16:9"`."""
     resolution: NotRequired[Literal["480p", "720p", "1080p"]]
     """Output resolution token. Default: `"480p"`."""
-    duration: NotRequired[Literal["2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "24", "25", "26", "27", "28", "29", "30"]]
+    duration: NotRequired[Literal["2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "24", "25", "26", "27", "28", "29", "30", "31", "32", "33", "34", "35", "36", "37", "38", "39", "40", "41", "42", "43", "44", "45"]]
     """Clip length in seconds, as a token. Default: `"3"`."""
     first_image: NotRequired[str]
     """The first frame image. An https URL or a data URL."""
@@ -2041,21 +2043,33 @@ ARCHITECTURES: dict[str, ArchitectureInfo] = {
                 },
                 "model_id": {
                     "type": "string",
-                    "enum": ["nano-banana-v2", "nano-banana-v2.1"],
+                    "enum": ["nano-banana-v3", "nano-banana-v2.1", "nano-banana-v2"],
                     "description": "The model variant to generate with.",
-                    "default": "nano-banana-v2.1",
+                    "default": "nano-banana-v3",
                 },
                 "aspect_ratio": {
                     "type": "string",
-                    "enum": ["1:1", "3:2", "2:3", "3:4", "4:1", "4:3", "4:5", "5:4", "8:1", "9:16", "16:9", "21:9"],
+                    "enum": ["1:1", "1:4", "1:8", "3:2", "2:3", "3:4", "4:1", "4:3", "4:5", "5:4", "8:1", "9:16", "16:9", "21:9"],
                     "description": "Aspect ratio as `W:H`.",
                     "default": "1:1",
                 },
                 "resolution": {
                     "type": "string",
-                    "enum": ["512", "1K", "2K", "4K"],
+                    "enum": ["512", "1K", "2K", "4K", "8K"],
                     "description": "Output resolution token.",
                     "default": "1K",
+                },
+                "thinking_level": {
+                    "type": "string",
+                    "enum": ["minimal", "medium", "high"],
+                    "description": "One of the listed tokens.",
+                    "default": "minimal",
+                },
+                "background": {
+                    "type": "string",
+                    "enum": ["auto", "transparent", "opaque"],
+                    "description": "One of the listed tokens.",
+                    "default": "auto",
                 },
                 "image": {
                     "anyOf": [
@@ -2085,10 +2099,6 @@ ARCHITECTURES: dict[str, ArchitectureInfo] = {
                         ],
                     },
                     "description": "Additional reference images. Each an https URL or a data URL.",
-                },
-                "thinking_level": {
-                    "type": "string",
-                    "default": "minimal",
                 },
                 "web_search": {
                     "type": "boolean",
@@ -3041,13 +3051,13 @@ ARCHITECTURES: dict[str, ArchitectureInfo] = {
                 },
                 "model_id": {
                     "type": "string",
-                    "enum": ["lemon"],
+                    "enum": ["lemon", "lemon-2"],
                     "description": "The model variant to generate with.",
                     "default": "lemon",
                 },
                 "aspect_ratio": {
                     "type": "string",
-                    "enum": ["16:9", "4:3", "1:1", "3:4", "9:16"],
+                    "enum": ["21:9", "16:9", "4:3", "1:1", "3:4", "9:16"],
                     "description": "Aspect ratio as `W:H`.",
                     "default": "16:9",
                 },
@@ -3059,7 +3069,7 @@ ARCHITECTURES: dict[str, ArchitectureInfo] = {
                 },
                 "duration": {
                     "type": "string",
-                    "enum": ["2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "24", "25", "26", "27", "28", "29", "30"],
+                    "enum": ["2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "24", "25", "26", "27", "28", "29", "30", "31", "32", "33", "34", "35", "36", "37", "38", "39", "40", "41", "42", "43", "44", "45"],
                     "description": "Clip length in seconds, as a token.",
                     "default": "3",
                 },
