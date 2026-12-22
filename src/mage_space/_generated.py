@@ -48,14 +48,17 @@ __all__ = [
     "LemonConfig",
     "LtxVideoConfig",
     "MagejutsuConfig",
+    "MagiConfig",
     "MangoConfig",
     "MelonConfig",
     "MinimaxH3Config",
     "MinimaxH3ImageConfig",
     "MinimaxMusicConfig",
     "MossImageConfig",
+    "MuseVideoConfig",
     "NanoBananaV2Config",
     "PhotoshootConfig",
+    "PixverseVideoConfig",
     "PlumConfig",
     "ProviderBlockReason",
     "Reference",
@@ -65,6 +68,7 @@ __all__ = [
     "SeedTtsConfig",
     "SeedanceConfig",
     "SeedreamConfig",
+    "ShotsConfig",
     "StableDiffusionV15Config",
     "StableDiffusionV35LargeConfig",
     "StableDiffusionXlConfig",
@@ -81,7 +85,7 @@ ErrorCode = Literal["unauthorized", "invalid_request", "invalid_config", "archit
 ProviderBlockReason = Literal["likeness", "ip", "nsfw", "minors", "audio", "unspecified"]
 """Every reason the API documents for a model's provider refusing a request. New reasons may appear; treat an unknown one as `unspecified`."""
 
-ArchitectureId = Literal["anima", "chroma", "flux2", "gpt_image_2", "grok_image", "guava", "hidream", "krea_2", "mango", "minimax_h3_image", "moss_image", "nano_banana_v2", "photoshoot", "sdxl_plus", "seedream", "stable_diffusion_v15", "stable_diffusion_v35_large", "stable_diffusion_xl", "z_image", "cherry", "grok_video", "happywan", "lemon", "ltx_video", "magejutsu", "melon", "minimax_h3", "plum", "seedance", "wan_3", "wan_22", "eleven_music", "eleven_speech", "minimax_music", "seed_audio", "seed_tts"]
+ArchitectureId = Literal["anima", "chroma", "flux2", "gpt_image_2", "grok_image", "guava", "hidream", "krea_2", "mango", "minimax_h3_image", "moss_image", "nano_banana_v2", "photoshoot", "sdxl_plus", "seedream", "shots", "stable_diffusion_v15", "stable_diffusion_v35_large", "stable_diffusion_xl", "z_image", "cherry", "grok_video", "happywan", "lemon", "ltx_video", "magejutsu", "magi", "melon", "minimax_h3", "muse_video", "pixverse_video", "plum", "seedance", "wan_3", "wan_22", "eleven_music", "eleven_speech", "minimax_music", "seed_audio", "seed_tts"]
 """The architectures this SDK version knows about."""
 
 
@@ -91,7 +95,7 @@ class GenerationRequestBilling(TypedDict):
     gems_charged: float
     """Gems debited for the request."""
     gems_refunded: NotRequired[float]
-    """Gems returned to the account; present on failed requests."""
+    """Gems returned to the account; present on failed requests, and on an image set that completed with fewer `results` than it ordered (the missing share of its price)."""
 
 
 class GenerationRequestResultModeration(TypedDict):
@@ -117,6 +121,8 @@ class GenerationRequestResult(TypedDict):
     """When `url` stops working: 30 days after the request for temporary media, or null for permanent media."""
     moderation: GenerationRequestResultModeration
     """Moderation flags on the output."""
+    angle: NotRequired[str]
+    """On a photo of a Shots set: the camera angle it was taken from, one of the `angles` ordered."""
 
 
 class GenerationRequestResultsItemModeration(TypedDict):
@@ -142,6 +148,8 @@ class GenerationRequestResultsItem(TypedDict):
     """When `url` stops working: 30 days after the request for temporary media, or null for permanent media."""
     moderation: GenerationRequestResultsItemModeration
     """Moderation flags on the output."""
+    angle: NotRequired[str]
+    """On a photo of a Shots set: the camera angle it was taken from, one of the `angles` ordered."""
 
 
 class GenerationRequestError(TypedDict):
@@ -172,7 +180,7 @@ class GenerationRequest(TypedDict):
     result: GenerationRequestResult | None
     """The output once `status` is `completed` (the first of `results`), else null."""
     results: list[GenerationRequestResultsItem]
-    """Every output once `status` is `completed`, in order: one for most models, and every photo of a multi-output model such as a photoshoot, the cover first. Empty until then, and when the request failed or was cancelled."""
+    """Every output once `status` is `completed`, in order: one for most models, and every photo of a multi-output model such as a photoshoot, the cover first, or a set of camera angles, each with its `angle`. Empty until then, and when the request failed or was cancelled."""
     error: GenerationRequestError | None
     """Why the request failed once `status` is `failed`, else null."""
     status_url: str
@@ -640,18 +648,20 @@ class NanoBananaV2Config(TypedDict):
     """The text prompt."""
     seed: NotRequired[int | None]
     """Integer seed for reproducible output; omit or send null for a random seed."""
-    model_id: NotRequired[Literal["nano-banana-v2", "nano-banana-v2.1"]]
-    """The model variant to generate with. Default: `"nano-banana-v2.1"`."""
-    aspect_ratio: NotRequired[Literal["1:1", "3:2", "2:3", "3:4", "4:1", "4:3", "4:5", "5:4", "8:1", "9:16", "16:9", "21:9"]]
+    model_id: NotRequired[Literal["nano-banana-v3", "nano-banana-v2.1", "nano-banana-v2"]]
+    """The model variant to generate with. Default: `"nano-banana-v3"`."""
+    aspect_ratio: NotRequired[Literal["1:1", "1:4", "1:8", "3:2", "2:3", "3:4", "4:1", "4:3", "4:5", "5:4", "8:1", "9:16", "16:9", "21:9"]]
     """Aspect ratio as `W:H`. Default: `"1:1"`."""
-    resolution: NotRequired[Literal["512", "1K", "2K", "4K"]]
+    resolution: NotRequired[Literal["512", "1K", "2K", "4K", "8K"]]
     """Output resolution token. Default: `"1K"`."""
+    thinking_level: NotRequired[Literal["minimal", "medium", "high"]]
+    """One of the listed tokens. Default: `"minimal"`."""
+    background: NotRequired[Literal["auto", "transparent", "opaque"]]
+    """One of the listed tokens. Default: `"auto"`."""
     image: NotRequired[str]
     """The reference image. An https URL or a data URL."""
     additional_images: NotRequired[list[str]]
     """Additional reference images. Each an https URL or a data URL."""
-    thinking_level: NotRequired[str]
-    """Default: `"minimal"`."""
     web_search: NotRequired[bool]
     """Default: `false`."""
     image_search: NotRequired[bool]
@@ -750,6 +760,22 @@ class SeedreamConfig(TypedDict):
     """The reference image. An https URL or a data URL."""
     additional_images: NotRequired[list[str]]
     """Additional reference images. Each an https URL or a data URL."""
+
+
+class ShotsConfig(TypedDict):
+    """A partial config for Shots. Sent to `POST /v1/shots/generate`."""
+    prompt: NotRequired[str]
+    """Optional directions; leave out to let the model decide. Default: `""`."""
+    seed: NotRequired[int | None]
+    """Integer seed for reproducible output; omit or send null for a random seed."""
+    model_id: NotRequired[Literal["shots", "shots-ultra", "shots-plus"]]
+    """The model variant to generate with. Default: `"shots"`."""
+    angles: NotRequired[list[Literal["front", "front-left", "left", "rear-left", "rear", "rear-right", "right", "front-right", "overhead", "macro", "low"]]]
+    """The camera angles to photograph, each once. Left and right are the camera's as it faces the subject's front, so `left` shows a person's right side. Default: `["front", "left", "rear", "right"]`."""
+    image: NotRequired[str]
+    """The reference image. An https URL or a data URL. Default: `""`."""
+    reverse: NotRequired[str]
+    """A photo of the back, for the rear angles. An https URL or a data URL."""
 
 
 class StableDiffusionV15Config(TypedDict):
@@ -858,6 +884,10 @@ class CherryConfig(TypedDict):
     """Additional reference images. Each an https URL or a data URL."""
     videos: NotRequired[list[str]]
     """The source videos. Each an https URL or a data URL."""
+    draft: NotRequired[bool]
+    """Make a draft: a 480p take that can be finished later, as the same take, at 1080p or 4k. Only on cherry-2-pro at 480p; ignored otherwise."""
+    draft_source_id: NotRequired[str]
+    """Finish a draft: the request id of one of your drafts, sent with the draft's own config and the `resolution` to finish it at (1080p or 4k)."""
     use_character_voices: NotRequired[bool]
     """Default: `true`."""
 
@@ -894,7 +924,7 @@ class HappywanConfig(TypedDict):
     """The model variant to generate with. Default: `"happywan"`."""
     aspect_ratio: NotRequired[Literal["21:9", "16:9", "4:3", "1:1", "3:4", "9:16"]]
     """Aspect ratio as `W:H`. Default: `"16:9"`."""
-    resolution: NotRequired[Literal["480p", "720p", "1080p"]]
+    resolution: NotRequired[Literal["480p", "720p", "1080p", "4k"]]
     """Output resolution token. Default: `"480p"`."""
     duration: NotRequired[Literal["2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "24", "25", "26", "27", "28", "29", "30", "31", "32", "33", "34", "35", "36", "37", "38", "39", "40", "41", "42", "43", "44", "45"]]
     """Clip length in seconds, as a token. Default: `"2"`."""
@@ -920,13 +950,13 @@ class LemonConfig(TypedDict):
     """The text prompt."""
     seed: NotRequired[int | None]
     """Integer seed for reproducible output; omit or send null for a random seed."""
-    model_id: NotRequired[Literal["lemon"]]
+    model_id: NotRequired[Literal["lemon", "lemon-2"]]
     """The model variant to generate with. Default: `"lemon"`."""
-    aspect_ratio: NotRequired[Literal["16:9", "4:3", "1:1", "3:4", "9:16"]]
+    aspect_ratio: NotRequired[Literal["21:9", "16:9", "4:3", "1:1", "3:4", "9:16"]]
     """Aspect ratio as `W:H`. Default: `"16:9"`."""
-    resolution: NotRequired[Literal["480p", "720p", "1080p"]]
+    resolution: NotRequired[Literal["480p", "720p", "1080p", "4k"]]
     """Output resolution token. Default: `"480p"`."""
-    duration: NotRequired[Literal["2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "24", "25", "26", "27", "28", "29", "30"]]
+    duration: NotRequired[Literal["2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "24", "25", "26", "27", "28", "29", "30", "31", "32", "33", "34", "35", "36", "37", "38", "39", "40", "41", "42", "43", "44", "45"]]
     """Clip length in seconds, as a token. Default: `"3"`."""
     first_image: NotRequired[str]
     """The first frame image. An https URL or a data URL."""
@@ -982,7 +1012,7 @@ class MagejutsuConfig(TypedDict):
     """Integer seed for reproducible output; omit or send null for a random seed."""
     model_id: NotRequired[Literal["magejutsu", "magejutsu-lite", "magejutsu-feather"]]
     """The model variant to generate with. Default: `"magejutsu"`."""
-    resolution: NotRequired[Literal["480p", "720p", "1080p"]]
+    resolution: NotRequired[Literal["480p", "720p", "1080p", "4k"]]
     """Output resolution token. Default: `"720p"`."""
     mode: NotRequired[Literal["motion_transfer", "object_swap"]]
     """One of the listed tokens. Default: `"motion_transfer"`."""
@@ -992,7 +1022,35 @@ class MagejutsuConfig(TypedDict):
     """Additional reference images. Each an https URL or a data URL."""
     videos: NotRequired[list[str]]
     """The source videos. Each an https URL or a data URL."""
+    draft: NotRequired[bool]
+    """Make a draft: a 480p take that can be finished later, as the same take, at 1080p or 4k. Only on magejutsu at 480p; ignored otherwise."""
+    draft_source_id: NotRequired[str]
+    """Finish a draft: the request id of one of your drafts, sent with the draft's own config and the `resolution` to finish it at (1080p or 4k)."""
     keep_original_audio: NotRequired[bool]
+    """Default: `true`."""
+
+
+class MagiConfig(TypedDict):
+    """A partial config for Magi 2.0. Sent to `POST /v1/magi/generate`."""
+    prompt: str
+    """The text prompt."""
+    seed: NotRequired[int | None]
+    """Integer seed for reproducible output; omit or send null for a random seed."""
+    model_id: NotRequired[Literal["magi-2.0"]]
+    """The model variant to generate with. Default: `"magi-2.0"`."""
+    aspect_ratio: NotRequired[Literal["21:9", "16:9", "4:3", "1:1", "3:4", "9:16"]]
+    """Aspect ratio as `W:H`. Default: `"16:9"`."""
+    resolution: NotRequired[Literal["1080p"]]
+    """Output resolution token. Default: `"1080p"`."""
+    duration: NotRequired[Literal["4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "24", "25", "26", "27", "28", "29", "30"]]
+    """Clip length in seconds, as a token. Default: `"4"`."""
+    image: NotRequired[str]
+    """The reference image. An https URL or a data URL."""
+    additional_images: NotRequired[list[str]]
+    """Additional reference images. Each an https URL or a data URL."""
+    videos: NotRequired[list[str]]
+    """The source videos. Each an https URL or a data URL."""
+    use_character_voices: NotRequired[bool]
     """Default: `true`."""
 
 
@@ -1050,6 +1108,60 @@ class MinimaxH3Config(TypedDict):
     """Default: `true`."""
 
 
+class MuseVideoConfig(TypedDict):
+    """A partial config for Muse Video 2.0. Sent to `POST /v1/muse_video/generate`."""
+    prompt: str
+    """The text prompt."""
+    seed: NotRequired[int | None]
+    """Integer seed for reproducible output; omit or send null for a random seed."""
+    model_id: NotRequired[Literal["muse-video-2.0"]]
+    """The model variant to generate with. Default: `"muse-video-2.0"`."""
+    aspect_ratio: NotRequired[Literal["21:9", "16:9", "4:3", "1:1", "3:4", "9:16"]]
+    """Aspect ratio as `W:H`. Default: `"16:9"`."""
+    resolution: NotRequired[Literal["720p"]]
+    """Output resolution token. Default: `"720p"`."""
+    duration: NotRequired[Literal["4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "24", "25", "26", "27", "28", "29", "30"]]
+    """Clip length in seconds, as a token. Default: `"4"`."""
+    image: NotRequired[str]
+    """The reference image. An https URL or a data URL."""
+    additional_images: NotRequired[list[str]]
+    """Additional reference images. Each an https URL or a data URL."""
+    videos: NotRequired[list[str]]
+    """The source videos. Each an https URL or a data URL."""
+    continue_video: NotRequired[bool]
+    """Default: `false`."""
+    use_character_voices: NotRequired[bool]
+    """Default: `true`."""
+
+
+class PixverseVideoConfig(TypedDict):
+    """A partial config for PixVerse 7.0. Sent to `POST /v1/pixverse_video/generate`."""
+    prompt: NotRequired[str]
+    """Optional directions; leave out to let the model decide. Default: `""`."""
+    seed: NotRequired[int | None]
+    """Integer seed for reproducible output; omit or send null for a random seed."""
+    model_id: NotRequired[Literal["pixverse-7.0"]]
+    """The model variant to generate with. Default: `"pixverse-7.0"`."""
+    aspect_ratio: NotRequired[Literal["21:9", "16:9", "3:2", "4:3", "1:1", "3:4", "2:3", "9:16"]]
+    """Aspect ratio as `W:H`. Default: `"16:9"`."""
+    resolution: NotRequired[Literal["480p", "720p", "1080p", "2k"]]
+    """Output resolution token. Default: `"480p"`."""
+    duration: NotRequired[Literal["3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "24", "25", "26", "27", "28", "29", "30", "31", "32", "33", "34", "35", "36", "37", "38", "39", "40", "41", "42", "43", "44", "45", "46", "47", "48", "49", "50", "51", "52", "53", "54", "55", "56", "57", "58", "59", "60"]]
+    """Clip length in seconds, as a token. Default: `"3"`."""
+    first_image: NotRequired[str]
+    """The first frame image. An https URL or a data URL."""
+    image: NotRequired[str]
+    """The reference image. An https URL or a data URL."""
+    additional_images: NotRequired[list[str]]
+    """Additional reference images. Each an https URL or a data URL."""
+    videos: NotRequired[list[str]]
+    """The source videos. Each an https URL or a data URL."""
+    audio: NotRequired[bool]
+    """Default: `true`."""
+    use_character_voices: NotRequired[bool]
+    """Default: `true`."""
+
+
 class PlumConfig(TypedDict):
     """A partial config for Plum. Sent to `POST /v1/plum/generate`."""
     prompt: str
@@ -1084,7 +1196,7 @@ class SeedanceConfig(TypedDict):
     """The text prompt."""
     seed: NotRequired[int | None]
     """Integer seed for reproducible output; omit or send null for a random seed."""
-    model_id: NotRequired[Literal["seedance-2.0-mini", "seedance-2.0-fast", "seedance-2.0", "seedance-2.5-flash", "seedance-2.5"]]
+    model_id: NotRequired[Literal["seedance-2.0-mini", "seedance-2.0-fast", "seedance-2.0", "seedance-2.5-flash", "seedance-2.5", "seedance-2.6", "seedance-2.6-flash"]]
     """The model variant to generate with. Default: `"seedance-2.5"`."""
     aspect_ratio: NotRequired[Literal["16:9", "9:16", "1:1"]]
     """Aspect ratio as `W:H`. Default: `"16:9"`."""
@@ -1098,6 +1210,10 @@ class SeedanceConfig(TypedDict):
     """Additional reference images. Each an https URL or a data URL."""
     videos: NotRequired[list[str]]
     """The source videos. Each an https URL or a data URL."""
+    draft: NotRequired[bool]
+    """Make a draft: a 480p take that can be finished later, as the same take, at 1080p or 4k. Only on seedance-2.5 at 480p; ignored otherwise."""
+    draft_source_id: NotRequired[str]
+    """Finish a draft: the request id of one of your drafts, sent with the draft's own config and the `resolution` to finish it at (1080p or 4k)."""
     use_character_voices: NotRequired[bool]
     """Default: `true`."""
 
@@ -2041,21 +2157,33 @@ ARCHITECTURES: dict[str, ArchitectureInfo] = {
                 },
                 "model_id": {
                     "type": "string",
-                    "enum": ["nano-banana-v2", "nano-banana-v2.1"],
+                    "enum": ["nano-banana-v3", "nano-banana-v2.1", "nano-banana-v2"],
                     "description": "The model variant to generate with.",
-                    "default": "nano-banana-v2.1",
+                    "default": "nano-banana-v3",
                 },
                 "aspect_ratio": {
                     "type": "string",
-                    "enum": ["1:1", "3:2", "2:3", "3:4", "4:1", "4:3", "4:5", "5:4", "8:1", "9:16", "16:9", "21:9"],
+                    "enum": ["1:1", "1:4", "1:8", "3:2", "2:3", "3:4", "4:1", "4:3", "4:5", "5:4", "8:1", "9:16", "16:9", "21:9"],
                     "description": "Aspect ratio as `W:H`.",
                     "default": "1:1",
                 },
                 "resolution": {
                     "type": "string",
-                    "enum": ["512", "1K", "2K", "4K"],
+                    "enum": ["512", "1K", "2K", "4K", "8K"],
                     "description": "Output resolution token.",
                     "default": "1K",
+                },
+                "thinking_level": {
+                    "type": "string",
+                    "enum": ["minimal", "medium", "high"],
+                    "description": "One of the listed tokens.",
+                    "default": "minimal",
+                },
+                "background": {
+                    "type": "string",
+                    "enum": ["auto", "transparent", "opaque"],
+                    "description": "One of the listed tokens.",
+                    "default": "auto",
                 },
                 "image": {
                     "anyOf": [
@@ -2085,10 +2213,6 @@ ARCHITECTURES: dict[str, ArchitectureInfo] = {
                         ],
                     },
                     "description": "Additional reference images. Each an https URL or a data URL.",
-                },
-                "thinking_level": {
-                    "type": "string",
-                    "default": "minimal",
                 },
                 "web_search": {
                     "type": "boolean",
@@ -2423,6 +2547,79 @@ ARCHITECTURES: dict[str, ArchitectureInfo] = {
             },
             "required": ["prompt"],
             "additionalProperties": True,
+        },
+    },
+    "shots": {
+        "name": "Shots",
+        "type": "image",
+        "schema": {
+            "type": "object",
+            "properties": {
+                "prompt": {
+                    "type": "string",
+                    "maxLength": 20000,
+                    "description": "Optional directions; leave out to let the model decide.",
+                    "default": "",
+                },
+                "seed": {
+                    "anyOf": [
+                        {
+                            "type": "integer",
+                        },
+                        {
+                            "type": "null",
+                        },
+                    ],
+                    "description": "Integer seed for reproducible output; omit or send null for a random seed.",
+                },
+                "model_id": {
+                    "type": "string",
+                    "enum": ["shots", "shots-ultra", "shots-plus"],
+                    "description": "The model variant to generate with.",
+                    "default": "shots",
+                },
+                "angles": {
+                    "minItems": 2,
+                    "maxItems": 11,
+                    "type": "array",
+                    "items": {
+                        "type": "string",
+                        "enum": ["front", "front-left", "left", "rear-left", "rear", "rear-right", "right", "front-right", "overhead", "macro", "low"],
+                    },
+                    "uniqueItems": True,
+                    "description": "The camera angles to photograph, each once. Left and right are the camera's as it faces the subject's front, so `left` shows a person's right side.",
+                    "default": ["front", "left", "rear", "right"],
+                },
+                "image": {
+                    "anyOf": [
+                        {
+                            "type": "string",
+                            "format": "uri",
+                        },
+                        {
+                            "type": "string",
+                            "pattern": "^data:[^;,]+(?:;[^;,]+)*;base64,",
+                        },
+                    ],
+                    "description": "The reference image. An https URL or a data URL.",
+                    "default": "",
+                },
+                "reverse": {
+                    "anyOf": [
+                        {
+                            "type": "string",
+                            "format": "uri",
+                        },
+                        {
+                            "type": "string",
+                            "pattern": "^data:[^;,]+(?:;[^;,]+)*;base64,",
+                        },
+                    ],
+                    "description": "A photo of the back, for the rear angles. An https URL or a data URL.",
+                },
+            },
+            "additionalProperties": True,
+            "required": [],
         },
     },
     "stable_diffusion_v15": {
@@ -2782,6 +2979,14 @@ ARCHITECTURES: dict[str, ArchitectureInfo] = {
                     },
                     "description": "The source videos. Each an https URL or a data URL.",
                 },
+                "draft": {
+                    "type": "boolean",
+                    "description": "Make a draft: a 480p take that can be finished later, as the same take, at 1080p or 4k. Only on cherry-2-pro at 480p; ignored otherwise.",
+                },
+                "draft_source_id": {
+                    "type": "string",
+                    "description": "Finish a draft: the request id of one of your drafts, sent with the draft's own config and the `resolution` to finish it at (1080p or 4k).",
+                },
                 "use_character_voices": {
                     "type": "boolean",
                     "default": True,
@@ -2922,7 +3127,7 @@ ARCHITECTURES: dict[str, ArchitectureInfo] = {
                 },
                 "resolution": {
                     "type": "string",
-                    "enum": ["480p", "720p", "1080p"],
+                    "enum": ["480p", "720p", "1080p", "4k"],
                     "description": "Output resolution token.",
                     "default": "480p",
                 },
@@ -3041,25 +3246,25 @@ ARCHITECTURES: dict[str, ArchitectureInfo] = {
                 },
                 "model_id": {
                     "type": "string",
-                    "enum": ["lemon"],
+                    "enum": ["lemon", "lemon-2"],
                     "description": "The model variant to generate with.",
                     "default": "lemon",
                 },
                 "aspect_ratio": {
                     "type": "string",
-                    "enum": ["16:9", "4:3", "1:1", "3:4", "9:16"],
+                    "enum": ["21:9", "16:9", "4:3", "1:1", "3:4", "9:16"],
                     "description": "Aspect ratio as `W:H`.",
                     "default": "16:9",
                 },
                 "resolution": {
                     "type": "string",
-                    "enum": ["480p", "720p", "1080p"],
+                    "enum": ["480p", "720p", "1080p", "4k"],
                     "description": "Output resolution token.",
                     "default": "480p",
                 },
                 "duration": {
                     "type": "string",
-                    "enum": ["2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "24", "25", "26", "27", "28", "29", "30"],
+                    "enum": ["2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "24", "25", "26", "27", "28", "29", "30", "31", "32", "33", "34", "35", "36", "37", "38", "39", "40", "41", "42", "43", "44", "45"],
                     "description": "Clip length in seconds, as a token.",
                     "default": "3",
                 },
@@ -3265,7 +3470,7 @@ ARCHITECTURES: dict[str, ArchitectureInfo] = {
                 },
                 "resolution": {
                     "type": "string",
-                    "enum": ["480p", "720p", "1080p"],
+                    "enum": ["480p", "720p", "1080p", "4k"],
                     "description": "Output resolution token.",
                     "default": "720p",
                 },
@@ -3320,6 +3525,14 @@ ARCHITECTURES: dict[str, ArchitectureInfo] = {
                     },
                     "description": "The source videos. Each an https URL or a data URL.",
                 },
+                "draft": {
+                    "type": "boolean",
+                    "description": "Make a draft: a 480p take that can be finished later, as the same take, at 1080p or 4k. Only on magejutsu at 480p; ignored otherwise.",
+                },
+                "draft_source_id": {
+                    "type": "string",
+                    "description": "Finish a draft: the request id of one of your drafts, sent with the draft's own config and the `resolution` to finish it at (1080p or 4k).",
+                },
                 "keep_original_audio": {
                     "type": "boolean",
                     "default": True,
@@ -3327,6 +3540,107 @@ ARCHITECTURES: dict[str, ArchitectureInfo] = {
             },
             "additionalProperties": True,
             "required": [],
+        },
+    },
+    "magi": {
+        "name": "Magi 2.0",
+        "type": "video",
+        "schema": {
+            "type": "object",
+            "properties": {
+                "prompt": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 20000,
+                    "description": "The text prompt.",
+                },
+                "seed": {
+                    "anyOf": [
+                        {
+                            "type": "integer",
+                        },
+                        {
+                            "type": "null",
+                        },
+                    ],
+                    "description": "Integer seed for reproducible output; omit or send null for a random seed.",
+                },
+                "model_id": {
+                    "type": "string",
+                    "enum": ["magi-2.0"],
+                    "description": "The model variant to generate with.",
+                    "default": "magi-2.0",
+                },
+                "aspect_ratio": {
+                    "type": "string",
+                    "enum": ["21:9", "16:9", "4:3", "1:1", "3:4", "9:16"],
+                    "description": "Aspect ratio as `W:H`.",
+                    "default": "16:9",
+                },
+                "resolution": {
+                    "type": "string",
+                    "enum": ["1080p"],
+                    "description": "Output resolution token.",
+                    "default": "1080p",
+                },
+                "duration": {
+                    "type": "string",
+                    "enum": ["4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "24", "25", "26", "27", "28", "29", "30"],
+                    "description": "Clip length in seconds, as a token.",
+                    "default": "4",
+                },
+                "image": {
+                    "anyOf": [
+                        {
+                            "type": "string",
+                            "format": "uri",
+                        },
+                        {
+                            "type": "string",
+                            "pattern": "^data:[^;,]+(?:;[^;,]+)*;base64,",
+                        },
+                    ],
+                    "description": "The reference image. An https URL or a data URL.",
+                },
+                "additional_images": {
+                    "type": "array",
+                    "items": {
+                        "anyOf": [
+                            {
+                                "type": "string",
+                                "format": "uri",
+                            },
+                            {
+                                "type": "string",
+                                "pattern": "^data:[^;,]+(?:;[^;,]+)*;base64,",
+                            },
+                        ],
+                    },
+                    "description": "Additional reference images. Each an https URL or a data URL.",
+                },
+                "videos": {
+                    "type": "array",
+                    "items": {
+                        "anyOf": [
+                            {
+                                "type": "string",
+                                "format": "uri",
+                            },
+                            {
+                                "type": "string",
+                                "pattern": "^data:[^;,]+(?:;[^;,]+)*;base64,",
+                            },
+                        ],
+                    },
+                    "description": "The source videos. Each an https URL or a data URL.",
+                },
+                "use_character_voices": {
+                    "type": "boolean",
+                    "default": True,
+                },
+            },
+            "required": ["prompt"],
+            "additionalProperties": True,
         },
     },
     "melon": {
@@ -3567,6 +3881,229 @@ ARCHITECTURES: dict[str, ArchitectureInfo] = {
             "additionalProperties": True,
         },
     },
+    "muse_video": {
+        "name": "Muse Video 2.0",
+        "type": "video",
+        "schema": {
+            "type": "object",
+            "properties": {
+                "prompt": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 20000,
+                    "description": "The text prompt.",
+                },
+                "seed": {
+                    "anyOf": [
+                        {
+                            "type": "integer",
+                        },
+                        {
+                            "type": "null",
+                        },
+                    ],
+                    "description": "Integer seed for reproducible output; omit or send null for a random seed.",
+                },
+                "model_id": {
+                    "type": "string",
+                    "enum": ["muse-video-2.0"],
+                    "description": "The model variant to generate with.",
+                    "default": "muse-video-2.0",
+                },
+                "aspect_ratio": {
+                    "type": "string",
+                    "enum": ["21:9", "16:9", "4:3", "1:1", "3:4", "9:16"],
+                    "description": "Aspect ratio as `W:H`.",
+                    "default": "16:9",
+                },
+                "resolution": {
+                    "type": "string",
+                    "enum": ["720p"],
+                    "description": "Output resolution token.",
+                    "default": "720p",
+                },
+                "duration": {
+                    "type": "string",
+                    "enum": ["4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "24", "25", "26", "27", "28", "29", "30"],
+                    "description": "Clip length in seconds, as a token.",
+                    "default": "4",
+                },
+                "image": {
+                    "anyOf": [
+                        {
+                            "type": "string",
+                            "format": "uri",
+                        },
+                        {
+                            "type": "string",
+                            "pattern": "^data:[^;,]+(?:;[^;,]+)*;base64,",
+                        },
+                    ],
+                    "description": "The reference image. An https URL or a data URL.",
+                },
+                "additional_images": {
+                    "type": "array",
+                    "items": {
+                        "anyOf": [
+                            {
+                                "type": "string",
+                                "format": "uri",
+                            },
+                            {
+                                "type": "string",
+                                "pattern": "^data:[^;,]+(?:;[^;,]+)*;base64,",
+                            },
+                        ],
+                    },
+                    "description": "Additional reference images. Each an https URL or a data URL.",
+                },
+                "videos": {
+                    "type": "array",
+                    "items": {
+                        "anyOf": [
+                            {
+                                "type": "string",
+                                "format": "uri",
+                            },
+                            {
+                                "type": "string",
+                                "pattern": "^data:[^;,]+(?:;[^;,]+)*;base64,",
+                            },
+                        ],
+                    },
+                    "description": "The source videos. Each an https URL or a data URL.",
+                },
+                "continue_video": {
+                    "type": "boolean",
+                    "default": False,
+                },
+                "use_character_voices": {
+                    "type": "boolean",
+                    "default": True,
+                },
+            },
+            "required": ["prompt"],
+            "additionalProperties": True,
+        },
+    },
+    "pixverse_video": {
+        "name": "PixVerse 7.0",
+        "type": "video",
+        "schema": {
+            "type": "object",
+            "properties": {
+                "prompt": {
+                    "type": "string",
+                    "maxLength": 20000,
+                    "description": "Optional directions; leave out to let the model decide.",
+                    "default": "",
+                },
+                "seed": {
+                    "anyOf": [
+                        {
+                            "type": "integer",
+                        },
+                        {
+                            "type": "null",
+                        },
+                    ],
+                    "description": "Integer seed for reproducible output; omit or send null for a random seed.",
+                },
+                "model_id": {
+                    "type": "string",
+                    "enum": ["pixverse-7.0"],
+                    "description": "The model variant to generate with.",
+                    "default": "pixverse-7.0",
+                },
+                "aspect_ratio": {
+                    "type": "string",
+                    "enum": ["21:9", "16:9", "3:2", "4:3", "1:1", "3:4", "2:3", "9:16"],
+                    "description": "Aspect ratio as `W:H`.",
+                    "default": "16:9",
+                },
+                "resolution": {
+                    "type": "string",
+                    "enum": ["480p", "720p", "1080p", "2k"],
+                    "description": "Output resolution token.",
+                    "default": "480p",
+                },
+                "duration": {
+                    "type": "string",
+                    "enum": ["3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "24", "25", "26", "27", "28", "29", "30", "31", "32", "33", "34", "35", "36", "37", "38", "39", "40", "41", "42", "43", "44", "45", "46", "47", "48", "49", "50", "51", "52", "53", "54", "55", "56", "57", "58", "59", "60"],
+                    "description": "Clip length in seconds, as a token.",
+                    "default": "3",
+                },
+                "first_image": {
+                    "anyOf": [
+                        {
+                            "type": "string",
+                            "format": "uri",
+                        },
+                        {
+                            "type": "string",
+                            "pattern": "^data:[^;,]+(?:;[^;,]+)*;base64,",
+                        },
+                    ],
+                    "description": "The first frame image. An https URL or a data URL.",
+                },
+                "image": {
+                    "anyOf": [
+                        {
+                            "type": "string",
+                            "format": "uri",
+                        },
+                        {
+                            "type": "string",
+                            "pattern": "^data:[^;,]+(?:;[^;,]+)*;base64,",
+                        },
+                    ],
+                    "description": "The reference image. An https URL or a data URL.",
+                },
+                "additional_images": {
+                    "type": "array",
+                    "items": {
+                        "anyOf": [
+                            {
+                                "type": "string",
+                                "format": "uri",
+                            },
+                            {
+                                "type": "string",
+                                "pattern": "^data:[^;,]+(?:;[^;,]+)*;base64,",
+                            },
+                        ],
+                    },
+                    "description": "Additional reference images. Each an https URL or a data URL.",
+                },
+                "videos": {
+                    "type": "array",
+                    "items": {
+                        "anyOf": [
+                            {
+                                "type": "string",
+                                "format": "uri",
+                            },
+                            {
+                                "type": "string",
+                                "pattern": "^data:[^;,]+(?:;[^;,]+)*;base64,",
+                            },
+                        ],
+                    },
+                    "description": "The source videos. Each an https URL or a data URL.",
+                },
+                "audio": {
+                    "type": "boolean",
+                    "default": True,
+                },
+                "use_character_voices": {
+                    "type": "boolean",
+                    "default": True,
+                },
+            },
+            "additionalProperties": True,
+            "required": [],
+        },
+    },
     "plum": {
         "name": "Plum",
         "type": "video",
@@ -3719,7 +4256,7 @@ ARCHITECTURES: dict[str, ArchitectureInfo] = {
                 },
                 "model_id": {
                     "type": "string",
-                    "enum": ["seedance-2.0-mini", "seedance-2.0-fast", "seedance-2.0", "seedance-2.5-flash", "seedance-2.5"],
+                    "enum": ["seedance-2.0-mini", "seedance-2.0-fast", "seedance-2.0", "seedance-2.5-flash", "seedance-2.5", "seedance-2.6", "seedance-2.6-flash"],
                     "description": "The model variant to generate with.",
                     "default": "seedance-2.5",
                 },
@@ -3785,6 +4322,14 @@ ARCHITECTURES: dict[str, ArchitectureInfo] = {
                         ],
                     },
                     "description": "The source videos. Each an https URL or a data URL.",
+                },
+                "draft": {
+                    "type": "boolean",
+                    "description": "Make a draft: a 480p take that can be finished later, as the same take, at 1080p or 4k. Only on seedance-2.5 at 480p; ignored otherwise.",
+                },
+                "draft_source_id": {
+                    "type": "string",
+                    "description": "Finish a draft: the request id of one of your drafts, sent with the draft's own config and the `resolution` to finish it at (1080p or 4k).",
                 },
                 "use_character_voices": {
                     "type": "boolean",
